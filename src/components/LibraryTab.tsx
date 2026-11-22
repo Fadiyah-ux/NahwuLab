@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { SEED_BOOKS } from '../data/seedData';
-import { LibraryBookItem, BookChapter } from '../types';
+import { LibraryBookItem, BookChapter, ChapterLearningModule } from '../types';
+import { loadChapterLesson } from '../data/lessons/lessonCatalog';
+import { NON_KAIDAH_CHAPTER_IDS } from '../data/quizzes/quizCatalog';
+import { ChapterLessonAccordion } from './ChapterLessonAccordion';
 import {
   Award,
   BookOpen,
@@ -59,6 +62,10 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
   const [copied, setCopied] = useState(false);
   const [completedChapters, setCompletedChapters] = useState<Record<string, boolean>>({});
   const [loadedTotalPages, setLoadedTotalPages] = useState<Record<string, number>>({});
+  const [lessonModule, setLessonModule] = useState<ChapterLearningModule | null>(null);
+  const [lessonLoading, setLessonLoading] = useState<boolean>(false);
+  const [lessonError, setLessonError] = useState<string | null>(null);
+  const [lessonRetryKey, setLessonRetryKey] = useState<number>(0);
 
   // Google Drive link configuration (persisted in localStorage)
   const [driveLinks, setDriveLinks] = useState<Record<string, string>>(() => {
@@ -211,6 +218,29 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
     }
   };
 
+  useEffect(() => {
+    let cancelled = false;
+    setLessonLoading(true);
+    setLessonError(null);
+    loadChapterLesson(selectedChapter.id)
+      .then((mod) => {
+        if (cancelled) return;
+        setLessonModule(mod ?? null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Failed loading chapter lesson module:', err);
+        setLessonModule(null);
+        setLessonError('Gagal memuat modul pembelajaran terstruktur untuk bab ini.');
+      })
+      .finally(() => {
+        if (!cancelled) setLessonLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedChapter.id, lessonRetryKey]);
+
   const currentChapterIndex = selectedBook.chapters.findIndex((c) => c.id === selectedChapter.id);
   const prevChapter = currentChapterIndex > 0 ? selectedBook.chapters[currentChapterIndex - 1] : null;
   const nextChapter =
@@ -219,6 +249,7 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
       : null;
 
   const isShorof = selectedBook.category === 'shorof';
+  const isNonKaidahChapter = NON_KAIDAH_CHAPTER_IDS.has(selectedChapter.id);
 
   const renderSidebarContent = (isMobileDrawer = false) => (
     <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden">
@@ -552,15 +583,22 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                     <span>Bab Ber.</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
-                  {onOpenQuizForChapter && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenQuizForChapter(selectedChapter.id)}
-                      className="px-3.5 py-1.5 rounded-xl bg-[#FF2D78] hover:bg-[#E02468] text-white text-xs font-black cursor-pointer inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
-                    >
-                      <Award className="w-3.5 h-3.5" />
-                      <span>LATIHAN SOAL</span>
-                    </button>
+                  {isNonKaidahChapter ? (
+                    <span className="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <Info className="w-3.5 h-3.5 shrink-0" />
+                      <span>Bab Pengantar / Indeks — Tanpa Kuis</span>
+                    </span>
+                  ) : (
+                    onOpenQuizForChapter && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenQuizForChapter(selectedChapter.id)}
+                        className="px-3.5 py-1.5 rounded-xl bg-[#FF2D78] hover:bg-[#E02468] text-white text-xs font-black cursor-pointer inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
+                      >
+                        <Award className="w-3.5 h-3.5" />
+                        <span>LATIHAN SOAL</span>
+                      </button>
+                    )
                   )}
                 </div>
               </div>
@@ -938,7 +976,9 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                       <ul className="space-y-3 text-sm text-[#0C122C] font-semibold leading-relaxed">
                         {selectedChapter.keyPoints.map((point, pIdx) => (
                           <li key={pIdx} className="flex items-start gap-3">
-                            <span className="w-2 h-2 rounded-full bg-[#00D2FF] shrink-0 mt-2" />
+                            <span className="font-mono text-xs font-black text-[#0284C7] tabular-nums shrink-0 mt-0.5">
+                              {String(pIdx + 1).padStart(2, '0')}.
+                            </span>
                             <span>{point}</span>
                           </li>
                         ))}
@@ -946,12 +986,28 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                     </div>
                   )}
 
+                  {/* Structured A–H Learning Module Accordion */}
+                  <ChapterLessonAccordion
+                    lesson={lessonModule}
+                    loading={lessonLoading}
+                    error={lessonError}
+                    onRetry={() => setLessonRetryKey((k) => k + 1)}
+                  />
+
                   {/* Mark Completed & Direct CTA to BAB Quiz */}
                   <div className="pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div className="text-xs sm:text-sm text-slate-500 font-medium text-center sm:text-left">
-                      <span>Mengkaji bab ini menjaga</span>{' '}
-                      <strong className="text-[#0C122C] font-black">Streak Belajar Harian</strong>{' '}
-                      <span>Anda. Kerjakan kuis bab untuk meraih poin XP.</span>
+                      {isNonKaidahChapter ? (
+                        <span>
+                          Bab ini adalah <strong className="text-[#0C122C] font-black">Bab Pengantar / Indeks Kitab</strong> sehingga hanya disajikan sebagai bahan orientasi di Pustaka Kitab (tanpa evaluasi kuis).
+                        </span>
+                      ) : (
+                        <>
+                          <span>Mengkaji bab ini menjaga</span>{' '}
+                          <strong className="text-[#0C122C] font-black">Streak Belajar Harian</strong>{' '}
+                          <span>Anda. Kerjakan kuis bab untuk meraih poin XP.</span>
+                        </>
+                      )}
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
@@ -975,15 +1031,22 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                         </span>
                       </button>
 
-                      {onOpenQuizForChapter && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenQuizForChapter(selectedChapter.id)}
-                          className="w-full sm:w-auto px-6 py-3 rounded-2xl font-black text-xs bg-[#FF2D78] hover:bg-[#E02468] text-white shadow-md shadow-[#FF2D78]/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
-                        >
-                          <Award className="w-4 h-4" />
-                          <span>LATIHAN SOAL</span>
-                        </button>
+                      {isNonKaidahChapter ? (
+                        <span className="w-full sm:w-auto px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                          <Info className="w-4 h-4 shrink-0" />
+                          <span>Bab Pengantar / Indeks — Tanpa Kuis</span>
+                        </span>
+                      ) : (
+                        onOpenQuizForChapter && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenQuizForChapter(selectedChapter.id)}
+                            className="w-full sm:w-auto px-6 py-3 rounded-2xl font-black text-xs bg-[#FF2D78] hover:bg-[#E02468] text-white shadow-md shadow-[#FF2D78]/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
+                          >
+                            <Award className="w-4 h-4" />
+                            <span>LATIHAN SOAL</span>
+                          </button>
+                        )
                       )}
                     </div>
                   </div>

@@ -63,12 +63,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loadDemoQuizResults = (uid: string): Record<string, BabQuizResult> => {
     try {
-      const raw = localStorage.getItem(`smartkib_demo_quiz_results_${uid}`);
+      const raw = localStorage.getItem(`smartkib_demo_quiz_results_v2_${uid}`);
       if (!raw) return {};
       const parsed = JSON.parse(raw) as Record<string, BabQuizResult>;
       const valid: Record<string, BabQuizResult> = {};
       Object.entries(parsed).forEach(([key, item]) => {
-        if (item && item.locked === true && Array.isArray(item.answers)) {
+        if (item && item.locked === true && item.quizVersion === 2 && Array.isArray(item.answers)) {
           valid[key] = item;
         }
       });
@@ -81,7 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loadUserQuizResults = async (uid: string) => {
     setQuizResultsLoading(true);
     try {
-      const snap = await getDocs(collection(db, 'users', uid, 'quizResults'));
+      const snap = await getDocs(collection(db, 'users', uid, 'quizResultsV2'));
       const map: Record<string, BabQuizResult> = {};
       snap.forEach((d) => {
         const data = d.data() as BabQuizResult;
@@ -91,9 +91,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setQuizResults(map);
     } catch (err) {
       try {
-        handleFirestoreError(err, OperationType.LIST, `users/${uid}/quizResults`);
+        handleFirestoreError(err, OperationType.LIST, `users/${uid}/quizResultsV2`);
       } catch (loggedErr) {
-        console.error('Could not load user quizResults:', loggedErr);
+        console.error('Could not load user quizResultsV2:', loggedErr);
       }
     } finally {
       setQuizResultsLoading(false);
@@ -487,6 +487,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       score,
       accuracy,
       xpAwarded,
+      quizVersion: 2,
       locked: true,
       completedAt,
     };
@@ -512,9 +513,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (currentUser) {
       try {
-        await setDoc(doc(db, 'users', userProfile.uid, 'quizResults', meta.chapterId), result);
+        await setDoc(doc(db, 'users', userProfile.uid, 'quizResultsV2', meta.chapterId), result);
       } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, `users/${userProfile.uid}/quizResults/${meta.chapterId}`);
+        handleFirestoreError(err, OperationType.CREATE, `users/${userProfile.uid}/quizResultsV2/${meta.chapterId}`);
       }
 
       try {
@@ -543,7 +544,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       const nextMap = { ...quizResults, [meta.chapterId]: result };
       try {
-        localStorage.setItem(`smartkib_demo_quiz_results_${userProfile.uid}`, JSON.stringify(nextMap));
+        localStorage.setItem(`smartkib_demo_quiz_results_v2_${userProfile.uid}`, JSON.stringify(nextMap));
         localStorage.setItem('smartkib_admin_session', JSON.stringify(updatedProfile));
       } catch (storageErr) {
         console.warn('LocalStorage persistence warning:', storageErr);
@@ -551,7 +552,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      localStorage.removeItem(`smartkib_quiz_draft_${userProfile.uid}_${meta.chapterId}`);
+      localStorage.removeItem(`smartkib_quiz_draft_v2_${userProfile.uid}_${meta.chapterId}`);
     } catch {
       // ignore storage cleanup errors
     }

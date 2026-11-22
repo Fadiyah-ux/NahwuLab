@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { QUIZ_BAB_CATALOG, getBabMetaById, loadBabQuestions } from '../data/quizzes/quizCatalog';
-import { BabQuestion, BabQuestionType, BabQuizMeta, BabQuizResult, BabQuizStatus } from '../types';
+import { BabQuestion, BabQuestionType, BabQuizMeta, BabQuizResult, BabQuizStatus, QuizDifficultyTier } from '../types';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
   Award,
+  BarChart2,
   BookOpen,
   Check,
   CheckCircle2,
@@ -14,6 +15,9 @@ import {
   ChevronRight,
   Circle,
   Clock,
+  Compass,
+  Info,
+  Layers,
   Loader2,
   Lock,
   Search,
@@ -44,8 +48,63 @@ const QUESTION_TYPE_LABELS: Record<BabQuestionType, string> = {
   error_analysis: 'Koreksi Kesalahan',
 };
 
+const DIFFICULTY_TIER_META: Record<
+  QuizDifficultyTier,
+  {
+    stageLabel: string;
+    label: string;
+    badgeClass: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  mudah: {
+    stageLabel: 'Tahap 1 · Mudah',
+    label: 'Mudah',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+    icon: BookOpen,
+  },
+  'dasar-menengah': {
+    stageLabel: 'Tahap 2 · Dasar-Menengah',
+    label: 'Dasar-Menengah',
+    badgeClass: 'bg-sky-50 text-sky-800 border border-sky-200',
+    icon: Layers,
+  },
+  menengah: {
+    stageLabel: 'Tahap 3 · Menengah',
+    label: 'Menengah',
+    badgeClass: 'bg-amber-50 text-amber-900 border border-amber-200',
+    icon: Compass,
+  },
+  'menengah-lanjut': {
+    stageLabel: 'Tahap 4 · Menengah-Lanjut',
+    label: 'Menengah-Lanjut',
+    badgeClass: 'bg-orange-50 text-orange-900 border border-orange-200',
+    icon: BarChart2,
+  },
+  lanjut: {
+    stageLabel: 'Tahap 5 · Lanjut',
+    label: 'Lanjut',
+    badgeClass: 'bg-rose-50 text-rose-900 border border-rose-200',
+    icon: Award,
+  },
+};
+
+function parseStructuredExplanation(
+  raw: string
+): Array<{ num: string; label: string; body: string }> | null {
+  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+  const parsed: Array<{ num: string; label: string; body: string }> = [];
+  for (const line of lines) {
+    const m = line.match(/^([1-7])\.\s+([^:]+):\s*(.*)$/);
+    if (m) {
+      parsed.push({ num: m[1], label: m[2].trim(), body: m[3].trim() });
+    }
+  }
+  return parsed.length >= 5 ? parsed : null;
+}
+
 function getDraftStorageKey(uid: string, chapterId: string): string {
-  return `smartkib_quiz_draft_${uid}_${chapterId}`;
+  return `smartkib_quiz_draft_v2_${uid}_${chapterId}`;
 }
 
 function readQuizDraft(uid: string, chapterId: string, questionCount: number): QuizDraft | null {
@@ -316,14 +375,19 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
     [quizResults, draftMap]
   );
 
-  // Summary metrics across 115 BABs
+  // Summary metrics across 108 Kaidah BABs
   const summaryStats = useMemo(() => {
     let totalCompleted = 0;
+    let sharafTotal = 0;
+    let nahwuTotal = 0;
     let sharafCompleted = 0;
     let nahwuCompleted = 0;
     let inProgressCount = 0;
 
     for (const meta of QUIZ_BAB_CATALOG) {
+      if (meta.category === 'shorof') sharafTotal += 1;
+      else nahwuTotal += 1;
+
       const info = getBabStatus(meta);
       if (info.status === 'SELESAI') {
         totalCompleted += 1;
@@ -336,6 +400,8 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
     return {
       totalBabs: QUIZ_BAB_CATALOG.length,
+      sharafTotal,
+      nahwuTotal,
       totalCompleted,
       sharafCompleted,
       nahwuCompleted,
@@ -404,7 +470,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0C122C] hover:bg-[#FFF9D2] text-xs font-black shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Kembali ke Daftar 115 BAB</span>
+              <span>Kembali ke Daftar {summaryStats.totalBabs} BAB Kaidah</span>
             </button>
 
             {onOpenLibraryChapter && (
@@ -513,6 +579,9 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                 {questions.map((q, qIdx) => {
                   const userAnswer = activeLockedResult.answers[qIdx];
                   const isCorrect = userAnswer === q.correctAnswerIndex;
+                  const tierMeta = DIFFICULTY_TIER_META[q.difficultyTier] || DIFFICULTY_TIER_META.mudah;
+                  const TierIcon = tierMeta.icon;
+                  const structuredExp = parseStructuredExplanation(q.explanation);
 
                   return (
                     <div
@@ -520,26 +589,45 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                       className="bg-white rounded-[2rem] bubble-column-card p-6 sm:p-8 space-y-5"
                     >
                       {/* Question Review Header */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-                          <span className="text-[#0C122C] font-black tabular-nums">
-                            Soal {qIdx + 1}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{QUESTION_TYPE_LABELS[q.type]}</span>
+                      <div className="flex flex-col gap-3 pb-4 border-b border-slate-100">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
+                            <span className="text-[#0C122C] font-black tabular-nums">
+                              Soal {qIdx + 1}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{QUESTION_TYPE_LABELS[q.type]}</span>
+                            <span aria-hidden="true">·</span>
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-black ${tierMeta.badgeClass}`}
+                            >
+                              <TierIcon className="w-3.5 h-3.5 shrink-0" />
+                              <span>{tierMeta.stageLabel}</span>
+                            </span>
+                          </div>
+
+                          {isCorrect ? (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E0F9FF] text-[#0369A1] text-xs font-black">
+                              <CheckCircle2 className="w-4 h-4 shrink-0" />
+                              <span>Benar (+5 XP)</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FFE5EE] text-[#BE123C] text-xs font-black">
+                              <XCircle className="w-4 h-4 shrink-0" />
+                              <span>Kurang Tepat (+1 XP)</span>
+                            </span>
+                          )}
                         </div>
 
-                        {isCorrect ? (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E0F9FF] text-[#0369A1] text-xs font-black">
-                            <CheckCircle2 className="w-4 h-4 shrink-0" />
-                            <span>Benar (+5 XP)</span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 font-medium">
+                          <span>
+                            <strong className="text-[#0C122C]">Submateri:</strong> {q.subTopicTitle}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FFE5EE] text-[#BE123C] text-xs font-black">
-                            <XCircle className="w-4 h-4 shrink-0" />
-                            <span>Kurang Tepat (+1 XP)</span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            <strong className="text-[#0C122C]">Kemampuan:</strong> {q.cognitiveSkill}
                           </span>
-                        )}
+                        </div>
                       </div>
 
                       {/* Arabic Snippet */}
@@ -609,18 +697,56 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                         })}
                       </div>
 
-                      {/* Explanation & Kitab Reference */}
-                      <div className="p-5 rounded-2xl bg-[#FFFDF5] border border-slate-200/80 space-y-2.5">
-                        <div className="text-xs font-black uppercase tracking-wider text-slate-500">
-                          Pembahasan Kaidah
+                      {/* 7-Point Structured Explanation & Kitab Reference */}
+                      <div className="p-5 rounded-2xl bg-[#FFFDF5] border border-slate-200/80 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-slate-500">
+                            Pembahasan Terstruktur 7 Unsur
+                          </span>
+                          {onOpenLibraryChapter && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenLibraryChapter(activeMeta.chapterId)}
+                              className="inline-flex items-center gap-1.5 text-xs font-black text-[#0284C7] hover:text-[#0C122C] underline decoration-sky-300 underline-offset-2 cursor-pointer"
+                            >
+                              <BookOpen className="w-3.5 h-3.5" />
+                              <span>Lihat Materi Bab di Pustaka Kitab</span>
+                            </button>
+                          )}
                         </div>
-                        <p className="text-sm text-[#0C122C] leading-[1.8] font-medium">
-                          {q.explanation}
-                        </p>
-                        <div className="pt-2 border-t border-slate-200/70 flex items-center gap-2 text-xs font-bold text-slate-600">
-                          <BookOpen className="w-4 h-4 text-[#FF2D78] shrink-0" />
-                          <span>Rujukan: {q.kitabReference}</span>
-                        </div>
+
+                        {structuredExp ? (
+                          <div className="grid grid-cols-1 gap-2">
+                            {structuredExp.map((part) => (
+                              <div
+                                key={part.num}
+                                className="p-3 rounded-xl bg-white border border-slate-200/70 flex items-start gap-2.5 text-xs sm:text-sm"
+                              >
+                                <span className="w-5 h-5 rounded-md bg-[#0C122C] text-[#FFD233] text-[11px] font-black flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+                                  {part.num}
+                                </span>
+                                <div className="min-w-0 leading-relaxed">
+                                  <span className="font-black text-[#0C122C] mr-1.5">
+                                    {part.label}:
+                                  </span>
+                                  <span dir="auto" className="text-slate-700 font-medium">
+                                    {part.body}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-sm text-[#0C122C] leading-[1.8] font-medium whitespace-pre-line">
+                              {q.explanation}
+                            </p>
+                            <div className="pt-2 border-t border-slate-200/70 flex items-center gap-2 text-xs font-bold text-slate-600">
+                              <BookOpen className="w-4 h-4 text-[#FF2D78] shrink-0" />
+                              <span>Rujukan: {q.kitabReference}</span>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
                   );
@@ -649,7 +775,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0C122C] hover:bg-[#FFF9D2] text-xs font-black shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Daftar 115 BAB</span>
+            <span>Kembali ke Daftar {summaryStats.totalBabs} BAB Kaidah</span>
           </button>
 
           {onOpenLibraryChapter && (
@@ -731,19 +857,45 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Main Single Question Card */}
             <div className="lg:col-span-8 bg-white rounded-[2.25rem] bubble-column-card p-6 sm:p-8 space-y-6">
-              {/* Meta Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-                  <span className="text-[#0C122C] font-black tabular-nums">
-                    Soal {currentQuestionIndex + 1} dari {questions.length}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{QUESTION_TYPE_LABELS[currentQ.type]}</span>
-                </div>
-                <span className="text-xs font-bold text-slate-500">
-                  {currentQ.kitabReference}
-                </span>
-              </div>
+              {/* Meta Header: Difficulty Tier, Cognitive Skill & Submateri */}
+              {(() => {
+                const tierMeta =
+                  DIFFICULTY_TIER_META[currentQ.difficultyTier] || DIFFICULTY_TIER_META.mudah;
+                const TierIcon = tierMeta.icon;
+                return (
+                  <div className="flex flex-col gap-3 pb-4 border-b border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
+                        <span className="text-[#0C122C] font-black tabular-nums">
+                          Soal {currentQuestionIndex + 1} dari {questions.length}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{QUESTION_TYPE_LABELS[currentQ.type]}</span>
+                        <span aria-hidden="true">·</span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-black ${tierMeta.badgeClass}`}
+                        >
+                          <TierIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{tierMeta.stageLabel}</span>
+                        </span>
+                      </div>
+                      <span className="text-xs font-bold text-slate-500">
+                        {currentQ.kitabReference}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 font-medium bg-[#FFFDF5] border border-slate-200/70 rounded-xl px-3.5 py-2">
+                      <span>
+                        <strong className="text-[#0C122C]">Submateri:</strong> {currentQ.subTopicTitle}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        <strong className="text-[#0C122C]">Kemampuan:</strong> {currentQ.cognitiveSkill}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Arabic Snippet */}
               {currentQ.arabicSnippet && (
@@ -1043,20 +1195,20 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
             <div className="space-y-2 max-w-2xl">
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#FFD233]">
                 <Award className="w-4 h-4" />
-                <span>Evaluasi Terstruktur 115 Bab Kitab Turats</span>
+                <span>Evaluasi Berjenjang {summaryStats.totalBabs} Bab Kaidah · Kurikulum v2</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Latihan &amp; Kuis <span className="text-[#FFD233]">115 Bab SmartKib</span>
+                Latihan &amp; Kuis <span className="text-[#FFD233]">{summaryStats.totalBabs} Bab Kaidah</span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
-                Terintegrasi langsung 1:1 dengan seluruh bab pada Pustaka Kitab: <strong className="text-white">56 Bab Sharaf</strong> (Al-Amtsilah At-Tashrifiyyah) dan <strong className="text-white">59 Bab Nahwu</strong> (Mutammimah Al-Ajurrumiyah).
+                Menyajikan <strong className="text-white">{summaryStats.sharafTotal} Bab Sharaf</strong> (Al-Amtsilah At-Tashrifiyyah) dan <strong className="text-white">{summaryStats.nahwuTotal} Bab Nahwu</strong> (Mutammimah Al-Ajurrumiyah) masing-masing 15 soal berjenjang dari Mudah hingga Lanjut (1.620 soal). Adapun 7 bab pengantar/indeks kitab tersedia untuk dipelajari langsung di Pustaka Kitab tanpa kuis.
               </p>
             </div>
 
             {quizResultsLoading && (
               <div className="inline-flex items-center gap-2 text-xs font-bold text-[#00D2FF]">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Menyinkronkan progres kuis...</span>
+                <span>Menyinkronkan progres kuis v2...</span>
               </div>
             )}
           </div>
@@ -1072,13 +1224,13 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
             <div className="bg-[#161F46] rounded-2xl p-4">
               <span className="text-xs font-bold text-slate-300 block">Pustaka Sharaf</span>
               <span className="text-xl sm:text-2xl font-black text-[#FF2D78] tabular-nums mt-1 block">
-                {summaryStats.sharafCompleted} / 56 Bab
+                {summaryStats.sharafCompleted} / {summaryStats.sharafTotal} Bab
               </span>
             </div>
             <div className="bg-[#161F46] rounded-2xl p-4">
               <span className="text-xs font-bold text-slate-300 block">Pustaka Nahwu</span>
               <span className="text-xl sm:text-2xl font-black text-[#00D2FF] tabular-nums mt-1 block">
-                {summaryStats.nahwuCompleted} / 59 Bab
+                {summaryStats.nahwuCompleted} / {summaryStats.nahwuTotal} Bab
               </span>
             </div>
             <div className="bg-[#161F46] rounded-2xl p-4">
@@ -1097,9 +1249,9 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
           {/* Book Segmented Control */}
           <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
             {[
-              { id: 'all', label: 'Semua Kitab (115)' },
-              { id: 'al-amtsilah-at-tashrifiyyah', label: 'Sharaf · Amtsilah (56)' },
-              { id: 'mutammimah-al-jurumiyyah', label: 'Nahwu · Mutammimah (59)' },
+              { id: 'all', label: `Semua Kitab (${summaryStats.totalBabs})` },
+              { id: 'al-amtsilah-at-tashrifiyyah', label: `Sharaf · Amtsilah (${summaryStats.sharafTotal})` },
+              { id: 'mutammimah-al-jurumiyyah', label: `Nahwu · Mutammimah (${summaryStats.nahwuTotal})` },
             ].map((tab) => {
               const active = bookFilter === tab.id;
               return (
@@ -1196,7 +1348,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
         </div>
       )}
 
-      {/* BAGIAN PERTAMA — PUSTAKA SHARAF (BAB 1–56) */}
+      {/* BAGIAN PERTAMA — PUSTAKA SHARAF (53 BAB KAIDAH) */}
       {(bookFilter === 'all' || bookFilter === 'al-amtsilah-at-tashrifiyyah') &&
         sections.sharaf.count > 0 && (
           <section className="space-y-6">
@@ -1206,14 +1358,14 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                   Bagian Pertama — Pustaka Sharaf
                 </span>
                 <h2 className="text-xl font-black text-[#0C122C] mt-0.5">
-                  Kitab Al-Amtsilah At-Tashrifiyyah (56 Bab)
+                  Kitab Al-Amtsilah At-Tashrifiyyah ({summaryStats.sharafTotal} Bab Kaidah)
                 </h2>
                 <p className="font-serif text-lg font-bold text-slate-500 mt-0.5" dir="rtl">
                   الأَمْثِلَةُ التَّصْرِيفِيَّةُ
                 </p>
               </div>
               <div className="text-xs font-black text-[#0C122C] bg-[#FFE5EE] px-4 py-2 rounded-xl tabular-nums shrink-0 self-start sm:self-center">
-                {summaryStats.sharafCompleted} / 56 Bab Selesai
+                {summaryStats.sharafCompleted} / {summaryStats.sharafTotal} Bab Selesai
               </div>
             </div>
 
@@ -1235,7 +1387,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
           </section>
         )}
 
-      {/* BAGIAN KEDUA — PUSTAKA NAHWU (BAB 1–59) */}
+      {/* BAGIAN KEDUA — PUSTAKA NAHWU (55 BAB KAIDAH) */}
       {(bookFilter === 'all' || bookFilter === 'mutammimah-al-jurumiyyah') &&
         sections.nahwu.count > 0 && (
           <section className="space-y-6 pt-2">
@@ -1245,14 +1397,14 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                   Bagian Kedua — Pustaka Nahwu
                 </span>
                 <h2 className="text-xl font-black text-[#0C122C] mt-0.5">
-                  Kitab Mutammimah Al-Ajurrumiyah (59 Bab)
+                  Kitab Mutammimah Al-Ajurrumiyah ({summaryStats.nahwuTotal} Bab Kaidah)
                 </h2>
                 <p className="font-serif text-lg font-bold text-slate-500 mt-0.5" dir="rtl">
                   مُتَمِّمَةُ الْآجُرُّومِيَّةِ فِي عِلْمِ الْعَرَبِيَّةِ
                 </p>
               </div>
               <div className="text-xs font-black text-[#0C122C] bg-[#E0F9FF] px-4 py-2 rounded-xl tabular-nums shrink-0 self-start sm:self-center">
-                {summaryStats.nahwuCompleted} / 59 Bab Selesai
+                {summaryStats.nahwuCompleted} / {summaryStats.nahwuTotal} Bab Selesai
               </div>
             </div>
 

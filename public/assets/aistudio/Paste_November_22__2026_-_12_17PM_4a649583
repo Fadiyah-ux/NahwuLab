@@ -1,0 +1,650 @@
+# PENGEMBANGAN LANJUTAN SMARTKIB: PENYEMPURNAAN MATERI PEMBELAJARAN DAN SINKRONISASI SELURUH SOAL LATIHAN DENGAN 115 BAB KITAB
+
+Saya ingin melakukan pengembangan lanjutan pada aplikasi SmartKib, dengan fokus utama pada dua halaman:
+
+1. **Pustaka Kitab** — penyempurnaan dan pendalaman penjelasan materi seluruh BAB.
+2. **Latihan & Kuis** — revisi dan penyesuaian seluruh soal berdasarkan materi yang telah disempurnakan.
+
+Pengembangan ini merupakan pengembangan akademik yang sangat penting karena tujuan utama SmartKib bukan hanya membantu pengguna menemukan jawaban pertanyaan nahwu dan sharaf, tetapi juga menjadi media pembelajaran yang mampu menjelaskan materi secara sistematis, mendalam, mudah dipahami, dan dapat mengukur pemahaman pengguna melalui latihan soal.
+
+Mohon pahami seluruh instruksi berikut sebelum melakukan perubahan kode.
+
+# A. LANDASAN DAN TUJUAN PENGEMBANGAN
+
+SmartKib menggunakan dua kitab utama sebagai sumber pembelajaran:
+
+1. **أَمْثِلَةُ التَّصْرِيفِيَّةِ (Amtsilah Tasrifiyah)** — Pustaka Sharaf, terdiri atas 56 BAB.
+2. **مُتَمِّمَةُ الْآجُرُّومِيَّةِ (Muthammimah Al-Jurumiyah)** — Pustaka Nahwu, terdiri atas 59 BAB.
+
+Dengan demikian, terdapat total 115 BAB yang harus memiliki materi pembelajaran dan evaluasi yang saling terintegrasi.
+
+Saat ini, sistem sudah dapat menampilkan:
+- Gambar kitab asli.
+- Matan Arab berharakat.
+- Terjemahan bahasa Indonesia.
+- Penjelasan kaidah.
+- Latihan dan kuis untuk masing-masing BAB.
+- Pembahasan jawaban soal.
+
+Namun, kualitas penjelasan materi masih terlalu singkat dan belum cukup mendalam untuk menjadi bekal pengguna dalam mengerjakan soal-soal yang diberikan.
+
+Di sisi lain, beberapa soal sudah menuntut kemampuan analisis, penerapan, dan pemahaman kaidah yang lebih tinggi.
+
+Oleh karena itu, saya ingin memperbaiki ketidakseimbangan tersebut.
+
+**TUJUAN UTAMA:**
+
+Setiap BAB harus memiliki materi pembelajaran yang cukup lengkap untuk dipelajari secara mandiri, dan setiap soal pada BAB tersebut harus benar-benar menguji pemahaman terhadap materi yang telah dijelaskan.
+
+Jangan sampai pengguna diberikan soal yang membutuhkan pengetahuan atau kaidah yang belum dijelaskan pada materi BAB terkait.
+
+# B. PENGEMBANGAN PERTAMA: PENYEMPURNAAN MATERI PADA HALAMAN PUSTAKA KITAB
+
+## 1. Perbaiki kedalaman penjelasan seluruh BAB
+
+Saya ingin seluruh penjelasan materi yang berada di bawah tampilan kitab asli dikembangkan menjadi lebih lengkap, mendalam, sistematis, dan mudah dipahami.
+
+Jangan hanya menampilkan terjemahan singkat atau satu paragraf pembahasan kaidah.
+
+Setiap BAB harus memiliki uraian pembelajaran yang benar-benar membantu pengguna memahami materi dari dasar sampai penerapannya.
+
+Pengembangan harus dilakukan pada:
+- Seluruh 56 BAB Amtsilah Tasrifiyah.
+- Seluruh 59 BAB Muthammimah Al-Jurumiyah.
+
+Tidak boleh hanya memperbaiki beberapa BAB pertama sebagai contoh, sementara BAB lainnya tetap menggunakan penjelasan singkat seperti sebelumnya.
+
+## 2. Struktur penjelasan materi setiap BAB
+
+Gunakan struktur pembelajaran yang sistematis dan disesuaikan dengan karakteristik materi masing-masing BAB.
+
+Berikut struktur yang diharapkan:
+
+### A. Pengantar dan orientasi materi
+
+Berikan pengantar yang menjelaskan:
+- Apa materi yang dibahas dalam BAB tersebut.
+- Mengapa materi tersebut penting untuk dipelajari.
+- Apa hubungan materi tersebut dengan pembahasan nahwu atau sharaf.
+- Pengetahuan dasar apa yang perlu dipahami sebelum mempelajari materi tersebut.
+
+Pengantar harus membantu pengguna memahami gambaran besar materi sebelum masuk ke pembahasan inti.
+
+### B. Pengertian dan konsep dasar
+
+Jelaskan pengertian setiap istilah atau kaidah yang menjadi pokok pembahasan.
+
+Ketentuan:
+- Gunakan bahasa Indonesia yang jelas dan komunikatif.
+- Jelaskan istilah Arab beserta maknanya.
+- Jangan hanya memberikan definisi, tetapi uraikan maksud definisi tersebut.
+- Jika terdapat istilah teknis, jelaskan satu per satu.
+- Berikan perbedaan antara istilah yang memiliki kemiripan agar pengguna tidak salah memahami.
+
+### C. Penjelasan kaidah secara mendalam
+
+Bagian ini menjadi inti materi.
+
+Jelaskan seluruh kaidah yang terdapat dalam BAB tersebut secara bertahap.
+
+Setiap kaidah harus disertai:
+1. Pernyataan kaidah.
+2. Penjelasan maksud kaidah dengan bahasa sederhana.
+3. Unsur atau ketentuan yang membentuk kaidah.
+4. Alasan atau proses terjadinya kaidah jika relevan.
+5. Kondisi penerapan kaidah.
+6. Pengecualian atau variasi jika memang terdapat dalam sumber.
+7. Hubungan kaidah tersebut dengan pembahasan lainnya.
+
+Jangan hanya menuliskan kaidah dalam bentuk hafalan. Jelaskan bagaimana kaidah itu bekerja dan bagaimana pengguna dapat mengenalinya.
+
+### D. Contoh dan analisis
+
+Setiap pembahasan kaidah harus dilengkapi dengan contoh yang relevan.
+
+Untuk setiap contoh:
+- Tampilkan tulisan Arab dengan benar.
+- Gunakan harakat jika diperlukan.
+- Berikan terjemahan bahasa Indonesia.
+- Jelaskan bagian yang sedang dibahas.
+- Uraikan proses atau alasan mengapa contoh tersebut sesuai dengan kaidah.
+- Tunjukkan perbedaan bentuk jika terdapat contoh pembanding.
+
+Contoh tidak boleh hanya dicantumkan tanpa penjelasan.
+
+Pengguna harus memahami alasan di balik setiap contoh.
+
+### E. Langkah-langkah penerapan kaidah
+
+Jika materi memungkinkan penerapan atau analisis, berikan panduan langkah demi langkah.
+
+Misalnya, untuk materi sharaf:
+- Bagaimana mengidentifikasi bentuk kata.
+- Bagaimana menentukan pola tashrif.
+- Bagaimana memahami perubahan bentuk kata.
+- Bagaimana menentukan hasil perubahan berdasarkan kaidah yang dipelajari.
+
+Untuk materi nahwu:
+- Bagaimana mengidentifikasi kedudukan kata.
+- Bagaimana menentukan hubungan antarkata.
+- Bagaimana mengenali tanda i'rab.
+- Bagaimana menerapkan kaidah pada susunan kalimat.
+
+Sesuaikan langkah-langkah tersebut dengan isi BAB. Jangan memaksakan pembahasan yang tidak relevan.
+
+### F. Perbandingan dan perbedaan konsep
+
+Jika terdapat beberapa bentuk atau istilah yang mirip, berikan perbandingan agar pengguna dapat membedakannya.
+
+Contohnya:
+- Perbedaan bentuk kata.
+- Perbedaan fungsi suatu istilah.
+- Perbedaan penerapan kaidah.
+- Perbedaan tanda atau kedudukan kata.
+- Perbedaan pola yang memiliki kemiripan.
+
+Gunakan tabel jika perbandingan akan lebih mudah dipahami melalui tabel.
+
+### G. Kesalahan umum yang perlu dihindari
+
+Berikan pembahasan mengenai kesalahan yang mungkin dilakukan pengguna ketika mempelajari atau menerapkan kaidah tersebut.
+
+Jelaskan:
+- Bentuk kesalahan.
+- Mengapa kesalahan tersebut terjadi.
+- Bagaimana bentuk yang benar.
+- Cara menghindari kesalahan tersebut.
+
+Bagian ini harus relevan dengan materi BAB, bukan sekadar daftar kesalahan umum yang diulang pada semua BAB.
+
+### H. Ringkasan materi
+
+Di akhir pembahasan, berikan ringkasan yang berisi:
+- Inti kaidah.
+- Istilah penting.
+- Ketentuan utama.
+- Hal yang harus diingat.
+- Poin penting yang perlu dikuasai sebelum mengerjakan latihan.
+
+Ringkasan harus singkat tetapi tetap mewakili keseluruhan materi.
+
+## 3. Tingkat kedalaman materi
+
+Saya ingin materi yang dihasilkan memiliki kedalaman yang cukup untuk pembelajaran mandiri.
+
+Artinya, pengguna yang sebelumnya belum memahami BAB tersebut dapat mempelajarinya melalui SmartKib tanpa harus langsung mencari penjelasan tambahan dari sumber lain.
+
+Namun, penjelasan yang panjang tidak boleh sekadar memperbanyak kata.
+
+Setiap paragraf harus memberikan informasi atau pemahaman baru.
+
+Gunakan prinsip:
+- Mendalam tetapi tidak berbelit-belit.
+- Lengkap tetapi tidak membingungkan.
+- Akademis tetapi tetap mudah dipahami.
+- Sistematis dari konsep sederhana menuju penerapan yang lebih kompleks.
+- Menggunakan contoh konkret untuk memperjelas penjelasan abstrak.
+
+Jangan membatasi panjang penjelasan menjadi satu atau dua paragraf jika materi membutuhkan uraian yang lebih panjang.
+
+Sebaliknya, jangan memaksakan panjang yang sama untuk semua BAB. Kedalaman penjelasan harus mengikuti luas dan kompleksitas materi masing-masing BAB.
+
+# C. KETENTUAN SUMBER DAN KEAKURATAN MATERI
+
+Ini merupakan ketentuan akademik yang wajib dipatuhi.
+
+Seluruh penjelasan materi harus berlandaskan kitab yang menjadi sumber masing-masing pustaka.
+
+Ketentuannya:
+
+1. Gunakan Amtsilah Tasrifiyah sebagai sumber utama materi Sharaf.
+2. Gunakan Muthammimah Al-Jurumiyah sebagai sumber utama materi Nahwu.
+3. Periksa gambar kitab asli dan matan Arab yang sudah tersedia pada setiap BAB.
+4. Gunakan urutan pembahasan sesuai kitab aslinya.
+5. Pertahankan istilah Arab yang digunakan dalam kitab.
+6. Jangan mengubah maksud kaidah.
+7. Jangan mengarang definisi, contoh, ketentuan, atau pengecualian yang tidak memiliki dasar.
+8. Jangan mencampurkan materi dari BAB lain tanpa alasan pedagogis yang jelas.
+9. Jika diperlukan penjelasan tambahan untuk mempermudah pemahaman, bedakan antara isi pokok kitab dan penjelasan pedagogis tambahan.
+10. Pastikan seluruh contoh bahasa Arab benar secara penulisan dan penerapan kaidah.
+
+**PENTING:** Jangan menganggap penjelasan yang dihasilkan AI otomatis benar. Lakukan pemeriksaan kesesuaian dengan sumber kitab.
+
+Jika terdapat bagian kitab yang belum memiliki data atau gambar yang cukup jelas, jangan membuat penjelasan spesifik berdasarkan perkiraan. Identifikasi bagian yang memerlukan sumber tambahan.
+
+# D. PENGEMBANGAN TAMPILAN MATERI PADA HALAMAN PUSTAKA
+
+Pertahankan tampilan gambar kitab asli yang sudah berhasil dibuat.
+
+Materi tambahan ditempatkan setelah bagian tampilan kitab asli dan terjemahan yang sudah ada.
+
+Susun bagian pembelajaran agar nyaman dibaca.
+
+Gunakan struktur visual yang jelas:
+- Judul pembahasan.
+- Subjudul.
+- Paragraf penjelasan.
+- Daftar poin.
+- Tabel perbandingan.
+- Contoh bahasa Arab.
+- Kotak penjelasan atau penekanan kaidah jika diperlukan.
+- Ringkasan materi.
+
+Perhatikan tata letak tulisan Arab dan Indonesia.
+
+Ketentuan tampilan:
+1. Tulisan Arab harus menggunakan arah kanan ke kiri (RTL).
+2. Tulisan Indonesia menggunakan arah kiri ke kanan (LTR).
+3. Jangan mencampurkan arah teks Arab dan Indonesia dalam satu susunan yang membuat tulisan berantakan.
+4. Gunakan ukuran font yang nyaman dibaca.
+5. Berikan jarak antarpoin dan antarparagraf.
+6. Gunakan warna penanda secara konsisten.
+7. Pastikan tabel dan contoh Arab tidak terpotong pada perangkat mobile.
+8. Hindari satu blok teks yang terlalu panjang tanpa subjudul.
+9. Gunakan penebalan untuk istilah atau kaidah penting secara proporsional.
+
+Materi harus terlihat seperti modul pembelajaran digital yang tertata, bukan sekadar jawaban chatbot yang ditempelkan di halaman pustaka.
+
+## Tambahan: Navigasi antarbagian materi
+
+Jika satu BAB memiliki penjelasan yang panjang, buat navigasi atau daftar isi kecil untuk memudahkan pengguna berpindah ke bagian:
+- Pengantar.
+- Konsep dasar.
+- Kaidah.
+- Contoh.
+- Penerapan.
+- Ringkasan.
+
+Fitur ini bersifat pendukung dan tidak boleh mengganggu tampilan utama.
+
+# E. PENGEMBANGAN KEDUA: REVISI SELURUH SOAL LATIHAN DAN KUIS
+
+Setelah materi seluruh BAB diperbaiki dan divalidasi, lakukan revisi terhadap soal-soal pada halaman Latihan & Kuis.
+
+**JANGAN MEMPERTAHANKAN SOAL LAMA SECARA OTOMATIS HANYA KARENA SOAL TERSEBUT SUDAH ADA.**
+
+Periksa setiap soal dan tentukan apakah soal tersebut benar-benar sesuai dengan materi yang sudah dijelaskan.
+
+Jika soal tidak relevan, terlalu jauh dari cakupan BAB, memiliki jawaban ambigu, atau menguji kaidah yang belum dijelaskan, maka revisi atau ganti soal tersebut.
+
+## 1. Hubungan antara materi dan soal
+
+Setiap soal harus memiliki hubungan langsung dengan materi BAB yang bersangkutan.
+
+Contohnya:
+
+- Materi BAB 1 Amtsilah menjelaskan pembahasan tertentu tentang Tsulatsi Mujarrad, maka soal BAB 1 harus menguji pemahaman terhadap pembahasan tersebut.
+- Materi BAB 2 Amtsilah harus memiliki soal berdasarkan pembahasan BAB 2.
+- Materi BAB 1 Muthammimah harus memiliki soal berdasarkan pembahasan BAB 1 Muthammimah.
+- Begitu seterusnya hingga seluruh 115 BAB.
+
+Jangan membuat soal berdasarkan pengetahuan nahwu atau sharaf secara umum tanpa memperhatikan cakupan materi BAB.
+
+## 2. Setiap soal harus memiliki hubungan dengan submateri tertentu
+
+Untuk memudahkan pemeriksaan dan menjaga konsistensi, setiap soal harus memiliki metadata yang menghubungkannya dengan:
+- ID kitab.
+- ID BAB.
+- Nama BAB.
+- Submateri atau kaidah yang diuji.
+- Tingkat kesulitan.
+- Jenis kemampuan yang diuji.
+- Kunci jawaban.
+- Pembahasan jawaban.
+- Referensi halaman kitab jika tersedia.
+
+Dengan demikian, setiap soal dapat ditelusuri kembali ke bagian materi yang menjadi dasarnya.
+
+# F. SISTEM TINGKAT KESULITAN SOAL SECARA BERTAHAP
+
+Saya ingin setiap BAB memiliki tingkat kesulitan soal yang meningkat secara bertahap.
+
+Jangan memberikan 15 soal dengan tingkat kesulitan yang sama.
+
+Susun soal dari pengenalan konsep paling dasar sampai kemampuan analisis dan penerapan yang lebih kompleks.
+
+Gunakan pola berikut sebagai struktur standar untuk minimal 15 soal setiap BAB.
+
+## Tahap 1 — Pemahaman dasar dan definisi (Soal 1–3)
+
+<badge color="success">Mudah</badge>
+
+Tujuan: memastikan pengguna memahami orientasi materi sebelum memasuki pembahasan yang lebih kompleks.
+
+Jenis soal:
+- Pengertian istilah.
+- Definisi kaidah.
+- Pengenalan konsep dasar.
+- Identifikasi istilah dalam materi.
+
+Soal harus relatif mudah dan langsung berkaitan dengan penjelasan dasar pada BAB.
+
+## Tahap 2 — Pemahaman kaidah (Soal 4–6)
+
+<badge color="info">Dasar-menengah</badge>
+
+Tujuan: memastikan pengguna tidak hanya menghafal definisi, tetapi memahami isi kaidah.
+
+Jenis soal:
+- Menentukan ketentuan suatu kaidah.
+- Mengidentifikasi ciri-ciri.
+- Membedakan dua konsep.
+- Menentukan hubungan antara istilah dan fungsinya.
+- Memahami alasan terjadinya suatu perubahan atau ketentuan.
+
+## Tahap 3 — Identifikasi dan penerapan (Soal 7–9)
+
+<badge color="info">Menengah</badge>
+
+Tujuan: menguji kemampuan menerapkan materi pada contoh konkret.
+
+Jenis soal:
+- Mengidentifikasi kaidah dalam contoh bahasa Arab.
+- Menentukan bentuk kata yang sesuai.
+- Menentukan fungsi atau kedudukan kata.
+- Mengidentifikasi tanda atau pola.
+- Menerapkan ketentuan yang sudah dipelajari.
+
+## Tahap 4 — Analisis dan pemecahan masalah (Soal 10–12)
+
+<badge color="warning">Menengah-lanjut</badge>
+
+Tujuan: melatih kemampuan berpikir analitis.
+
+Jenis soal:
+- Menganalisis contoh yang lebih kompleks.
+- Menemukan kesalahan penerapan kaidah.
+- Membandingkan beberapa bentuk.
+- Menentukan alasan suatu jawaban.
+- Memilih penerapan kaidah yang paling tepat.
+
+## Tahap 5 — Penerapan kompleks dan evaluasi (Soal 13–15)
+
+<badge color="danger">Lanjut</badge>
+
+Tujuan: mengukur penguasaan materi secara menyeluruh.
+
+Jenis soal:
+- Analisis beberapa unsur dalam satu contoh.
+- Penerapan kaidah pada susunan atau bentuk yang lebih kompleks.
+- Analisis perbedaan yang memiliki kemiripan.
+- Pemecahan masalah berdasarkan beberapa ketentuan dalam BAB.
+- Menentukan jawaban yang tepat berdasarkan keseluruhan konsep yang sudah dipelajari.
+
+**Catatan penting:** Tingkat kesulitan harus disesuaikan dengan karakteristik BAB. Jika suatu BAB memiliki materi yang relatif sederhana, jangan membuat soal kompleks dengan memasukkan kaidah dari BAB lain hanya demi menaikkan tingkat kesulitan.
+
+Peningkatan kesulitan harus berasal dari kedalaman penalaran terhadap materi yang sama, bukan dari materi yang belum dipelajari.
+
+Jika cakupan BAB memang luas, jumlah soal boleh lebih dari 15 dengan tetap mempertahankan urutan tingkat kesulitan.
+
+# G. PENYEMPURNAAN PEMBAHASAN SETIAP SOAL
+
+Selain pertanyaan dan pilihan jawaban, perbaiki juga pembahasan kaidah setelah pengguna menyelesaikan kuis.
+
+Saat ini pembahasan beberapa soal masih terlalu singkat.
+
+Saya ingin pembahasan jawaban menjadi bagian dari proses belajar.
+
+Setiap pembahasan soal minimal menjelaskan:
+
+1. Jawaban yang benar.
+2. Alasan jawaban tersebut benar.
+3. Kaidah yang mendasari jawaban.
+4. Proses atau langkah penentuan jawaban jika diperlukan.
+5. Mengapa pilihan lain tidak tepat, terutama jika pilihan tersebut merupakan pengecoh yang relevan.
+6. Bagian materi BAB yang berkaitan.
+7. Referensi kitab dan halaman jika tersedia.
+
+Contoh:
+
+Jika soal menanyakan perubahan bentuk suatu kata dalam ilmu sharaf, jangan hanya memberikan jawaban berupa bentuk kata yang benar.
+
+Jelaskan:
+- Bentuk asal kata.
+- Kaidah perubahan yang berlaku.
+- Alasan perubahan tersebut.
+- Mengapa bentuk pilihan lainnya tidak tepat.
+
+Jika soal menanyakan kedudukan kata dalam ilmu nahwu, jangan hanya menyebutkan kedudukan dan tanda i'rabnya.
+
+Jelaskan:
+- Posisi kata dalam kalimat.
+- Hubungannya dengan unsur lain.
+- Kaidah yang menentukan kedudukannya.
+- Alasan penggunaan tanda i'rab tersebut.
+
+Pembahasan harus membantu pengguna memahami cara memperoleh jawaban, bukan hanya mengetahui kunci jawaban.
+
+# H. SINKRONISASI MATERI, SOAL, DAN PEMBAHASAN
+
+Ini adalah bagian paling penting dari keseluruhan pengembangan.
+
+Saya ingin membangun hubungan tiga arah:
+
+**MATERI PUSTAKA → SOAL LATIHAN → PEMBAHASAN JAWABAN**
+
+Ketiganya harus membahas kaidah yang sama dan memiliki sumber yang sama.
+
+Contoh alur:
+
+1. Pengguna mempelajari materi BAB 1 Amtsilah Tasrifiyah.
+2. SmartKib menjelaskan konsep, kaidah, contoh, dan penerapannya secara lengkap.
+3. Pengguna membuka latihan BAB 1.
+4. Soal nomor 1–3 menguji definisi dan konsep dasar.
+5. Soal nomor 4–6 menguji pemahaman kaidah.
+6. Soal nomor 7–9 menguji penerapan.
+7. Soal nomor 10–12 menguji analisis.
+8. Soal nomor 13–15 menguji penerapan yang lebih kompleks.
+9. Setelah selesai, pengguna melihat hasil dan pembahasan yang menjelaskan hubungan jawaban dengan materi BAB 1.
+
+Lakukan pola yang sama pada seluruh 115 BAB.
+
+Jangan sampai:
+- Materi menjelaskan kaidah A, tetapi soal menguji kaidah B.
+- Materi memberikan contoh tertentu, tetapi soal menggunakan konsep yang belum dijelaskan.
+- Pembahasan soal memberikan kaidah yang berbeda dari materi utama.
+- Referensi halaman kitab tidak sesuai dengan kaidah yang sedang dibahas.
+
+## Pemeriksaan konsistensi
+
+Buat mekanisme validasi internal untuk memastikan setiap soal memiliki materi pendukung.
+
+Jika terdapat soal yang tidak dapat ditemukan dasar penjelasannya dalam materi BAB terkait, tandai sebagai soal yang harus diperiksa atau direvisi.
+
+Jangan langsung menerbitkan soal yang belum tervalidasi.
+
+# I. SISTEM REFERENSI DAN SUMBER PEMBELAJARAN
+
+Setiap materi dan soal harus memiliki rujukan yang jelas.
+
+Gunakan informasi:
+- Nama kitab.
+- Nomor BAB.
+- Nama pembahasan.
+- Nomor halaman atau rentang halaman kitab jika tersedia.
+
+Untuk soal, tampilkan rujukan pada bagian pembahasan jawaban.
+
+Untuk materi, pastikan pembahasan memiliki hubungan yang jelas dengan gambar kitab asli dan matan Arab yang ditampilkan.
+
+Jangan mencantumkan nomor halaman secara asal.
+
+Jika penjelasan merupakan pengembangan pedagogis dari kaidah kitab, tetap tunjukkan kitab dan bagian yang menjadi landasannya.
+
+# J. STRUKTUR DATA DAN TEKNIS IMPLEMENTASI
+
+Sebelum melakukan perubahan, periksa struktur kode dan data yang sudah digunakan pada SmartKib.
+
+Identifikasi:
+- Data materi seluruh 115 BAB.
+- Data terjemahan.
+- Data penjelasan kaidah.
+- Data soal latihan.
+- Data kunci jawaban.
+- Data pembahasan jawaban.
+- Relasi soal dengan BAB.
+- Relasi soal dengan submateri.
+- Struktur database dan penyimpanan yang digunakan.
+
+Kemudian lakukan pengembangan dengan ketentuan:
+
+1. Pertahankan ID dan identitas BAB yang sudah digunakan.
+2. Jangan membuat ID baru yang memutus hubungan dengan Pustaka Kitab.
+3. Jangan menghapus gambar kitab asli.
+4. Jangan menghapus data terjemahan yang sudah tersedia.
+5. Jangan menghilangkan soal lama sebelum proses pemeriksaan dan migrasi selesai.
+6. Pastikan materi dan soal tersimpan secara terstruktur.
+7. Pisahkan materi inti, contoh, penjelasan tambahan, dan ringkasan agar mudah dikelola.
+8. Pastikan data materi dapat digunakan sebagai referensi untuk soal.
+9. Pastikan perubahan tidak mengganggu sistem penilaian dan penyimpanan hasil kuis yang sudah ada.
+10. Jangan merusak sistem penguncian kuis satu kali pengerjaan.
+11. Jangan mengubah autentikasi pengguna dan fitur lain yang tidak berkaitan.
+12. Optimalkan pemuatan materi agar halaman tidak menjadi terlalu lambat karena penambahan konten.
+
+Jika menggunakan Firebase atau database yang sudah tersedia, manfaatkan sistem tersebut. Jangan membuat penyimpanan baru yang bertentangan dengan struktur sebelumnya.
+
+# K. TAHAPAN PENGERJAAN YANG WAJIB DIIKUTI
+
+Karena pengembangan ini mencakup 115 BAB dan ribuan komponen pembelajaran, lakukan secara bertahap agar kualitasnya terjaga.
+
+### Tahap 1 — Audit materi
+
+Periksa seluruh materi pada 115 BAB.
+
+Identifikasi:
+- BAB yang masih memiliki penjelasan singkat.
+- BAB yang belum memiliki contoh memadai.
+- BAB yang belum memiliki penjelasan penerapan.
+- BAB yang memiliki ketidaksesuaian antara matan, terjemahan, dan penjelasan.
+
+Buat daftar kebutuhan perbaikan.
+
+### Tahap 2 — Penyempurnaan materi
+
+Perbaiki seluruh materi pada 56 BAB Amtsilah Tasrifiyah dan 59 BAB Muthammimah Al-Jurumiyah.
+
+Pastikan setiap BAB memiliki struktur pembelajaran yang lengkap.
+
+Jangan berhenti setelah memperbaiki satu atau beberapa BAB pertama.
+
+### Tahap 3 — Validasi materi
+
+Periksa kembali seluruh penjelasan berdasarkan sumber kitab.
+
+Pastikan tidak ada kesalahan konsep, contoh, istilah, atau urutan pembahasan.
+
+### Tahap 4 — Audit dan revisi soal
+
+Setelah materi diperbaiki, periksa semua soal pada 115 BAB.
+
+Sesuaikan pertanyaan, pilihan jawaban, kunci jawaban, tingkat kesulitan, dan pembahasan.
+
+Ganti soal yang tidak sesuai dengan materi.
+
+### Tahap 5 — Validasi hubungan materi dan soal
+
+Pastikan seluruh soal dapat ditelusuri ke materi pendukungnya.
+
+Pastikan tingkat kesulitan meningkat secara bertahap.
+
+### Tahap 6 — Pengujian akhir
+
+Uji beberapa BAB dari kedua kitab, termasuk BAB awal, tengah, dan akhir.
+
+Pastikan materi tampil lengkap dan soal benar-benar mengukur pemahaman terhadap materi tersebut.
+
+Jangan menyatakan seluruh pekerjaan selesai jika baru beberapa BAB yang diperbaiki.
+
+Jika pengerjaan harus dilakukan dalam beberapa tahap karena keterbatasan proses, catat progres secara jelas dan lanjutkan dari BAB terakhir yang sudah selesai tanpa mengulang atau menghilangkan pekerjaan sebelumnya.
+
+# L. KETENTUAN DESAIN DAN FITUR YANG WAJIB DIPERTAHANKAN
+
+Jangan melakukan perubahan visual yang tidak diperlukan.
+
+Pertahankan:
+- Desain utama SmartKib.
+- Navbar dan sistem navigasi.
+- Identitas visual dan warna aplikasi.
+- Tampilan gambar kitab asli.
+- Sistem zoom gambar.
+- Matan Arab berharakat.
+- Terjemahan bahasa Indonesia.
+- Sidebar daftar BAB.
+- Fitur pencarian BAB.
+- Tombol LATIHAN SOAL.
+- Halaman Latihan & Kuis.
+- Sistem penilaian.
+- Sistem penyimpanan hasil.
+- Sistem penguncian kuis setelah selesai.
+
+Pengembangan ini berfokus pada KUALITAS KONTEN PEMBELAJARAN, bukan perombakan tampilan keseluruhan aplikasi.
+
+Perubahan desain hanya diperbolehkan untuk memperbaiki keterbacaan dan penyajian materi.
+
+# M. INDIKATOR KEBERHASILAN
+
+Pengembangan dinyatakan berhasil apabila:
+
+**Pada halaman Pustaka Kitab:**
+1. Seluruh 115 BAB memiliki penjelasan yang memadai.
+2. Penjelasan tidak lagi hanya berupa satu atau dua paragraf singkat.
+3. Setiap BAB memiliki pengantar dan konsep dasar.
+4. Kaidah dijelaskan secara mendalam.
+5. Contoh disertai analisis.
+6. Penerapan dijelaskan secara bertahap jika relevan.
+7. Materi memiliki ringkasan.
+8. Penjelasan sesuai dengan sumber kitab.
+
+**Pada halaman Latihan & Kuis:**
+1. Seluruh soal telah diperiksa.
+2. Setiap BAB memiliki minimal 15 soal yang valid.
+3. Soal memiliki peningkatan kesulitan secara bertahap.
+4. Soal sesuai dengan materi BAB.
+5. Tidak ada soal yang menguji kaidah yang belum dijelaskan tanpa alasan.
+6. Kunci jawaban benar.
+7. Pembahasan jawaban lebih mendalam dan edukatif.
+8. Referensi sesuai dengan materi.
+
+**Pada integrasi kedua halaman:**
+1. Materi menjadi dasar pembuatan soal.
+2. Soal menguji materi yang telah dijelaskan.
+3. Pembahasan jawaban memperkuat kembali pemahaman materi.
+4. Tidak ada pertentangan konsep antara materi, soal, dan pembahasan.
+
+# N. HASIL AKHIR YANG SAYA INGINKAN
+
+Saya ingin SmartKib berkembang menjadi media pembelajaran nahwu dan sharaf yang dapat digunakan pengguna untuk belajar secara mandiri dan bertahap.
+
+SmartKib harus memiliki tiga fungsi utama:
+
+**1. Sebagai sumber belajar**
+
+Menyediakan penjelasan seluruh materi dalam 115 BAB secara lengkap, sistematis, mendalam, dan mudah dipahami.
+
+**2. Sebagai sarana latihan**
+
+Menyediakan soal pilihan ganda yang sesuai dengan materi masing-masing BAB, dengan tingkat kesulitan yang meningkat secara bertahap.
+
+**3. Sebagai sarana evaluasi**
+
+Mengukur pemahaman pengguna melalui hasil kuis, koreksi jawaban, dan pembahasan yang membantu pengguna memahami kesalahannya.
+
+Dengan demikian, SmartKib tidak hanya menjadi tempat bertanya tentang kaidah nahwu dan sharaf, tetapi juga menjadi media pembelajaran yang memiliki alur belajar yang utuh.
+
+**INSTRUKSI PENUTUP YANG PALING PENTING:**
+
+Prioritaskan perbaikan dan validasi materi pada halaman Pustaka Kitab terlebih dahulu. Setelah materi seluruh BAB selesai diperbaiki, lakukan revisi menyeluruh pada soal-soal Latihan & Kuis.
+
+Jangan membalik urutan pekerjaan tersebut.
+
+Jangan hanya memperpanjang penjelasan dengan kalimat tambahan yang tidak memberikan pemahaman baru.
+
+Jangan membuat soal yang lebih sulit hanya dengan menggunakan istilah rumit atau memasukkan materi dari BAB lain.
+
+Setiap penjelasan harus membantu pengguna memahami kaidah, dan setiap soal harus mengukur pemahaman terhadap kaidah yang telah dijelaskan.
+
+Saya mengutamakan KUALITAS, KEAKURATAN, KEDALAMAN, DAN KETERPADUAN MATERI daripada sekadar banyaknya teks dan soal.
+
+Jika ada materi yang belum memiliki dasar sumber yang memadai, laporkan secara transparan dan jangan mengarang isi kitab.
+
+Setelah selesai, berikan laporan mengenai jumlah BAB yang sudah disempurnakan, jumlah soal yang sudah direvisi, bagian yang masih membutuhkan validasi, dan hasil pemeriksaan sinkronisasi antara materi dengan soal.

@@ -137,10 +137,105 @@ export type BabQuestionType =
   | 'rule_application'
   | 'error_analysis';
 
+export type QuizDifficultyTier =
+  | 'mudah'
+  | 'dasar-menengah'
+  | 'menengah'
+  | 'menengah-lanjut'
+  | 'lanjut';
+
+export interface LessonTermItem {
+  termArabic: string;
+  termIndo: string;
+  definition: string;
+  distinction?: string;
+}
+
+export interface LessonRuleItem {
+  id: string;
+  title: string;
+  statement: string;
+  simpleExplanation: string;
+  formingElements: string[];
+  processOrReason: string;
+  applicationConditions: string;
+  exceptions?: string;
+  relationToOtherTopics: string;
+  sourceType: 'pokok-kitab' | 'penjelasan-pedagogis';
+}
+
+export interface LessonExampleItem {
+  arabic: string;
+  translation: string;
+  focusPart: string;
+  analysis: string;
+  comparisonNote?: string;
+}
+
+export interface LessonComparisonTable {
+  title: string;
+  headers: string[];
+  rows: string[][];
+  takeaway?: string;
+}
+
+export interface LessonMistakeItem {
+  wrongForm: string;
+  whyItHappens: string;
+  correctForm: string;
+  howToAvoid: string;
+}
+
+export interface ChapterSubTopicRef {
+  id: string;
+  title: string;
+  sectionKey: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
+}
+
+export interface ChapterLearningModule {
+  chapterId: string;
+  bookId: 'al-amtsilah-at-tashrifiyyah' | 'mutammimah-al-jurumiyyah';
+  isNonKaidah?: boolean;
+  kitabPageRef: string;
+  subTopics: ChapterSubTopicRef[];
+  pengantar: {
+    topicOverview: string;
+    importance: string;
+    disciplineRelation: string;
+    prerequisites: string[];
+  };
+  konsepDasar: {
+    summary: string;
+    terms: LessonTermItem[];
+  };
+  kaidahMendalam: LessonRuleItem[];
+  contohAnalisis: LessonExampleItem[];
+  langkahPenerapan: {
+    intro: string;
+    steps: string[];
+  };
+  perbandinganKonsep: {
+    summary: string;
+    tables: LessonComparisonTable[];
+  };
+  kesalahanUmum: LessonMistakeItem[];
+  ringkasan: {
+    coreRule: string;
+    keyTerms: string[];
+    mustRemember: string[];
+    preQuizChecklist: string[];
+  };
+}
+
 export interface BabQuestion {
   id: string;
   chapterId: string;
   bookId: 'al-amtsilah-at-tashrifiyyah' | 'mutammimah-al-jurumiyyah';
+  quizVersion: 2;
+  difficultyTier: QuizDifficultyTier;
+  cognitiveSkill: string;
+  subTopicId: string;
+  subTopicTitle: string;
   type: BabQuestionType;
   question: string;
   arabicSnippet?: string;
@@ -183,7 +278,9 @@ export interface BabQuizResult {
   score: number;
   accuracy: number;
   xpAwarded: number;
+  quizVersion?: number;
   locked: true;
   completedAt: string;
 }
+
 

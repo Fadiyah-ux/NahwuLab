@@ -335,6 +335,10 @@
           "type": "number",
           "description": "XP awarded from this quiz submission"
         },
+        "quizVersion": {
+          "type": "number",
+          "description": "Curriculum quiz version (e.g. 2 for synchronized 108-BAB curriculum)"
+        },
         "locked": {
           "type": "boolean",
           "description": "Permanent lock flag always true upon submission"
@@ -380,7 +384,11 @@
     },
     "/users/{userId}/quizResults/{chapterId}": {
       "schema": "QuizResult",
-      "description": "Permanent locked one-time quiz result for a specific BAB chapter"
+      "description": "Permanent locked one-time quiz result for v1 curriculum"
+    },
+    "/users/{userId}/quizResultsV2/{chapterId}": {
+      "schema": "QuizResult",
+      "description": "Permanent locked one-time quiz result for synchronized v2 curriculum (108 kaidah BABs)"
     },
     "/exercises/{exerciseId}": {
       "schema": "Exercise",

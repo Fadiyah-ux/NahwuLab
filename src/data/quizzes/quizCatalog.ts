@@ -16,24 +16,24 @@ export const QUIZ_BAB_CATALOG: BabQuizMeta[] = SEED_BOOKS.flatMap((book) => {
   const category: 'shorof' | 'nahwu' =
     bookId === 'al-amtsilah-at-tashrifiyyah' ? 'shorof' : 'nahwu';
 
-  return book.chapters.map((chapter, index) => {
-    const isNonKaidah = NON_KAIDAH_CHAPTER_IDS.has(chapter.id);
-    return {
+  return book.chapters
+    .map((chapter, index) => ({ chapter, babNumber: index + 1 }))
+    .filter(({ chapter }) => !NON_KAIDAH_CHAPTER_IDS.has(chapter.id))
+    .map(({ chapter, babNumber }) => ({
       chapterId: chapter.id,
       bookId,
       bookTitle: book.title,
       bookTitleArabic: book.titleArabic,
       category,
-      babNumber: index + 1,
+      babNumber,
       groupTitle: chapter.groupTitle,
       titleIndo: chapter.titleIndo,
       titleArabic: chapter.titleArabic,
       pdfPage: chapter.pdfPage,
       pdfEndPage: chapter.pdfEndPage,
-      questionCount: isNonKaidah ? 7 : 15,
-      isNonKaidah,
-    };
-  });
+      questionCount: 15,
+      isNonKaidah: false,
+    }));
 });
 
 const BAB_META_MAP = new Map<string, BabQuizMeta>(
@@ -77,6 +77,8 @@ function pickPrimaryLoaderIndex(meta: BabQuizMeta): number {
 }
 
 export async function loadBabQuestions(chapterId: string): Promise<BabQuestion[]> {
+  if (NON_KAIDAH_CHAPTER_IDS.has(chapterId)) return [];
+
   const cached = questionCache.get(chapterId);
   if (cached) return cached;
 
@@ -94,7 +96,7 @@ export async function loadBabQuestions(chapterId: string): Promise<BabQuestion[]
   for (const idx of orderedIndices) {
     const chunk = await loaders[idx]();
     for (const [key, list] of Object.entries(chunk)) {
-      if (!questionCache.has(key)) {
+      if (!NON_KAIDAH_CHAPTER_IDS.has(key) && !questionCache.has(key)) {
         questionCache.set(key, list);
       }
     }

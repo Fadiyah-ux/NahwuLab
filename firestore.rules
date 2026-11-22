@@ -99,6 +99,38 @@ service cloud.firestore {
         data.completedAt is string && data.completedAt.size() > 0 && data.completedAt.size() <= 64;
     }
 
+    function isValidQuizResultV2(data) {
+      return data.keys().hasAll([
+          'userId', 'chapterId', 'bookId', 'bookTitle', 'category',
+          'babNumber', 'titleIndo', 'answers', 'totalQuestions',
+          'correctCount', 'incorrectCount', 'score', 'accuracy',
+          'xpAwarded', 'quizVersion', 'locked', 'completedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'chapterId', 'bookId', 'bookTitle', 'category',
+          'babNumber', 'titleIndo', 'answers', 'totalQuestions',
+          'correctCount', 'incorrectCount', 'score', 'accuracy',
+          'xpAwarded', 'quizVersion', 'locked', 'completedAt'
+        ]) &&
+        data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+        data.chapterId is string && data.chapterId.size() > 0 && data.chapterId.size() <= 128 &&
+        data.bookId in ['al-amtsilah-at-tashrifiyyah', 'mutammimah-al-jurumiyyah'] &&
+        data.bookTitle is string && data.bookTitle.size() > 0 && data.bookTitle.size() <= 200 &&
+        data.category in ['shorof', 'nahwu'] &&
+        data.babNumber is number && data.babNumber >= 1 && data.babNumber <= 60 &&
+        data.titleIndo is string && data.titleIndo.size() > 0 && data.titleIndo.size() <= 300 &&
+        data.answers is list && data.answers.size() == 15 && data.answers[0] is number &&
+        data.totalQuestions is number && data.totalQuestions == 15 &&
+        data.correctCount is number && data.correctCount >= 0 && data.correctCount <= data.totalQuestions &&
+        data.incorrectCount is number && data.incorrectCount >= 0 && data.incorrectCount <= data.totalQuestions &&
+        data.score is number && data.score >= 0 && data.score <= 100 &&
+        data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100 &&
+        data.xpAwarded is number && data.xpAwarded >= 0 && data.xpAwarded <= 500 &&
+        data.quizVersion is number && data.quizVersion == 2 &&
+        data.locked is bool && data.locked == true &&
+        data.completedAt is string && data.completedAt.size() > 0 && data.completedAt.size() <= 64;
+    }
+
     function isValidExercise(data) {
       return data.keys().hasAll(['id', 'title', 'category', 'difficulty', 'question', 'options', 'correctAnswerIndex', 'explanation']) &&
         data.keys().hasOnly(['id', 'title', 'category', 'difficulty', 'question', 'arabicSnippet', 'options', 'correctAnswerIndex', 'explanation', 'createdBy']) &&
@@ -166,11 +198,19 @@ service cloud.firestore {
         allow delete: if (isOwner(userId) && isValidId(chatId)) || isAdmin();
       }
 
-      // Subcollection: Chapter Quiz Results - Strict one-time create-only lock (immutable after submission)
+      // Subcollection: Chapter Quiz Results v1 (historical archive, immutable)
       match /quizResults/{chapterId} {
         allow get: if (isOwner(userId) && isValidId(chapterId)) || isAdmin();
         allow list: if isOwner(userId) || isAdmin();
         allow create: if isOwner(userId) && isValidId(chapterId) && isValidQuizResult(incoming()) && incoming().userId == request.auth.uid && incoming().chapterId == chapterId;
+        allow update, delete: if false;
+      }
+
+      // Subcollection: Chapter Quiz Results v2 (108 kaidah BABs, strict one-time create-only lock)
+      match /quizResultsV2/{chapterId} {
+        allow get: if (isOwner(userId) && isValidId(chapterId)) || isAdmin();
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(chapterId) && isValidQuizResultV2(incoming()) && incoming().userId == request.auth.uid && incoming().chapterId == chapterId;
         allow update, delete: if false;
       }
     }
