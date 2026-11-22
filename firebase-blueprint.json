@@ -120,7 +120,7 @@
     },
     "ChatMessage": {
       "title": "ChatMessage",
-      "description": "Chat question and AI answer on Nahwu/Shorof",
+      "description": "Chat question and AI answer on Nahwu/Shorof with optional multimodal attachment metadata",
       "type": "object",
       "properties": {
         "id": {
@@ -147,6 +147,15 @@
           "type": "string",
           "description": "Topic of the question",
           "enum": ["nahwu", "shorof", "irab", "umum"]
+        },
+        "attachments": {
+          "type": "array",
+          "description": "Optional bounded metadata for attached image/audio items (max 2)"
+        },
+        "transcription": {
+          "type": "string",
+          "description": "Recognized voice transcription text if audio was attached",
+          "maxLength": 4000
         },
         "timestamp": {
           "type": "string",

@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { askNahwuAi, analyzeArabicSentence } from '../services/api';
-import { ChatMessageItem, SentenceAnalysisResult } from '../types';
+import {
+  askNahwuAiMultimodal,
+  analyzeArabicSentenceMultimodal,
+} from '../services/api';
+import {
+  BedahTarkibConfirmationPayload,
+  ChatAttachmentMeta,
+  ChatMessageItem,
+  MultimodalMediaInput,
+  SentenceAnalysisResult,
+} from '../types';
 import { db } from '../firebase/config';
 import { collection, query, orderBy, limit, getDocs, addDoc } from 'firebase/firestore';
 import {
@@ -9,9 +18,17 @@ import {
   getJakartaDateLabel,
   formatJakartaTime,
 } from '../utils/chatDate';
+import { PreparedImageMedia, validateAndPrepareImage } from '../utils/mediaUpload';
+import { saveLocalMediaBlob } from '../utils/mediaStorage';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
+import {
+  MultimodalComposerBar,
+  MultimodalTriggerButtons,
+} from './MultimodalComposerBar';
+import { ChatMediaAttachmentView } from './ChatMediaAttachmentView';
+import { ImageLightboxModal } from './ImageLightboxModal';
 import {
   Send,
-  Bot,
   User,
   Copy,
   Check,
@@ -24,13 +41,16 @@ import {
   ArrowRight,
   ArrowLeft,
   BookOpen,
+  CheckCircle2,
+  Mic,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 const WELCOME_CONTENT = `Assalamu'alaikum!🙏🏻
 
 أهلاً وسهلاً!
 
-Mau berbincang soal Nahwu, Sharaf, atau bahasa Arab? Tanyakan apa saja, Musyrif siap menemani belajarmu! 📚`;
+Mau berbincang soal Nahwu, Sharaf, atau bahasa Arab? Tanyakan lewat tulisan, foto kitab/catatan, rekaman suara, atau gabungkan ketiganya—Musyrif siap menemani belajarmu! 📚`;
 
 const STORAGE_KEY_MUSYRIF_DRAFT = 'smartkib_draft_musyrif_input';
 const STORAGE_KEY_SENTENCE = 'smartkib_draft_tarkib_input';
@@ -38,12 +58,68 @@ const STORAGE_KEY_ANALYZED_SENTENCE = 'smartkib_tarkib_analyzed_sentence';
 const STORAGE_KEY_RESULT = 'smartkib_tarkib_result';
 const STORAGE_KEY_SUBMODE = 'smartkib_chat_submode';
 
+const IMAGE_ACCEPT_ATTR =
+  'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
+
 interface ChatSessionGroup {
   dateKey: string;
   label: string;
   messages: ChatMessageItem[];
   firstQuery: string;
   lastTime: string;
+}
+
+function buildCleanFirestoreAttachment(att: ChatAttachmentMeta): Record<string, unknown> {
+  const clean: Record<string, unknown> = {
+    id: att.id,
+    kind: att.kind,
+    mimeType: att.mimeType,
+    fileName: att.fileName.slice(0, 256),
+    sizeBytes: att.sizeBytes,
+  };
+  if (typeof att.durationSec === 'number') {
+    clean.durationSec = att.durationSec;
+  }
+  if (att.transcription) {
+    clean.transcription = att.transcription.slice(0, 4000);
+  }
+  if (att.visualSummary) {
+    clean.visualSummary = att.visualSummary.slice(0, 1000);
+  }
+  return clean;
+}
+
+function buildCleanFirestoreChatDoc(msg: ChatMessageItem): Record<string, unknown> {
+  const docData: Record<string, unknown> = {
+    id: msg.id,
+    userId: msg.userId,
+    role: msg.role,
+    content: (msg.content || '').slice(0, 10000),
+    topic: msg.topic || 'umum',
+    timestamp: msg.timestamp,
+  };
+  if (msg.transcription) {
+    docData.transcription = msg.transcription.slice(0, 4000);
+  }
+  if (msg.attachments && msg.attachments.length > 0) {
+    docData.attachments = msg.attachments.slice(0, 2).map(buildCleanFirestoreAttachment);
+  }
+  return docData;
+}
+
+function describeMessagePreview(msg: ChatMessageItem): string {
+  const raw = (msg.content || (msg as any).text || '').trim();
+  if (raw) return raw;
+  if (msg.transcription) return `[Suara] ${msg.transcription}`;
+  const hasImg = msg.attachments?.some((a) => a.kind === 'image');
+  const hasAud = msg.attachments?.some((a) => a.kind === 'audio');
+  if (hasImg && hasAud) return '[Foto Kitab + Pesan Suara]';
+  if (hasImg) {
+    const summary = msg.attachments?.find((a) => a.kind === 'image')?.visualSummary;
+    return summary ? `[Foto Kitab] ${summary}` : '[Foto Kitab / Catatan]';
+  }
+  if (hasAud) return '[Pesan Suara]';
+  return 'Percakapan Bahasa Arab';
 }
 
 export const ChatTab: React.FC = () => {
@@ -72,8 +148,16 @@ export const ChatTab: React.FC = () => {
   });
   const [selectedTopic, setSelectedTopic] = useState<'nahwu' | 'shorof' | 'irab' | 'umum'>('umum');
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStatusLabel, setLoadingStatusLabel] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Tanya Musyrif multimodal state
+  const [chatImage, setChatImage] = useState<PreparedImageMedia | null>(null);
+  const [isProcessingChatImage, setIsProcessingChatImage] = useState(false);
+  const [chatMediaError, setChatMediaError] = useState<string | null>(null);
+  const chatImageInputRef = useRef<HTMLInputElement>(null);
+  const chatVoice = useVoiceRecorder((msg) => setChatMediaError(msg));
 
   // Sentence breakdown state with session persistence
   const [customSentence, setCustomSentence] = useState<string>(() => {
@@ -98,7 +182,47 @@ export const ChatTab: React.FC = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
 
+  // Bedah Tarkib multimodal state
+  const [tarkibImage, setTarkibImage] = useState<PreparedImageMedia | null>(null);
+  const [isProcessingTarkibImage, setIsProcessingTarkibImage] = useState(false);
+  const [tarkibMediaError, setTarkibMediaError] = useState<string | null>(null);
+  const tarkibImageInputRef = useRef<HTMLInputElement>(null);
+  const tarkibVoice = useVoiceRecorder((msg) => setTarkibMediaError(msg));
+
+  // Bedah Tarkib disambiguation / confirmation state
+  const [pendingConfirmation, setPendingConfirmation] =
+    useState<BedahTarkibConfirmationPayload | null>(null);
+  const [confirmationDraftSentence, setConfirmationDraftSentence] = useState<string>('');
+
+  // Shared Lightbox Modal state
+  const [lightboxMedia, setLightboxMedia] = useState<{
+    url: string;
+    fileName?: string;
+    caption?: string;
+  } | null>(null);
+
   const todayKey = getJakartaDateKey();
+
+  // Revoke staged image URLs cleanly on unmount
+  useEffect(() => {
+    return () => {
+      if (chatImage?.objectUrl) {
+        try {
+          URL.revokeObjectURL(chatImage.objectUrl);
+        } catch {}
+      }
+    };
+  }, [chatImage]);
+
+  useEffect(() => {
+    return () => {
+      if (tarkibImage?.objectUrl) {
+        try {
+          URL.revokeObjectURL(tarkibImage.objectUrl);
+        } catch {}
+      }
+    };
+  }, [tarkibImage]);
 
   // Load chat messages from localStorage cache, then sync from Firestore
   useEffect(() => {
@@ -129,8 +253,10 @@ export const ChatTab: React.FC = () => {
               id: data.id || d.id,
               userId: data.userId || userProfile.uid,
               role: data.role as 'user' | 'assistant',
-              content: data.content,
+              content: data.content || '',
               topic: data.topic || 'umum',
+              attachments: Array.isArray(data.attachments) ? data.attachments : undefined,
+              transcription: typeof data.transcription === 'string' ? data.transcription : undefined,
               timestamp: data.timestamp || new Date().toISOString(),
             };
           });
@@ -172,10 +298,11 @@ export const ChatTab: React.FC = () => {
     return sortedKeys.map((dKey) => {
       const msgs = groups.get(dKey)!;
       const firstUserMsg = msgs.find((m) => m.role === 'user' || (m as any).sender === 'user');
-      const rawQuery = firstUserMsg
-        ? (firstUserMsg.content || (firstUserMsg as any).text)
-        : (msgs[0]?.content || (msgs[0] as any)?.text || 'Percakapan Bahasa Arab');
-      const firstQuery = rawQuery || 'Percakapan Bahasa Arab';
+      const firstQuery = firstUserMsg
+        ? describeMessagePreview(firstUserMsg)
+        : msgs[0]
+        ? describeMessagePreview(msgs[0])
+        : 'Percakapan Bahasa Arab';
       const lastTime = msgs[msgs.length - 1]?.timestamp || '';
 
       return {
@@ -196,10 +323,8 @@ export const ChatTab: React.FC = () => {
       return allMessages.filter((m) => getJakartaDateKey(m.timestamp) === selectedDateKey);
     }
 
-    // Active room for today
     const todayMsgs = allMessages.filter((m) => getJakartaDateKey(m.timestamp) === todayKey);
     if (todayMsgs.length === 0) {
-      // Show welcoming greeting when user has not started conversation today
       return [
         {
           id: 'welcome_today',
@@ -219,63 +344,207 @@ export const ChatTab: React.FC = () => {
     }
   }, [displayedMessages.length, isLoading]);
 
-  const handleSendMessage = async (customPrompt?: string) => {
-    const textToSend = customPrompt || inputMessage;
-    if (!textToSend.trim() || isLoading) return;
+  const handleSelectImageFile = async (
+    file: File | undefined,
+    target: 'chat' | 'breakdown'
+  ) => {
+    if (!file) return;
+    if (target === 'chat') {
+      setChatMediaError(null);
+      setIsProcessingChatImage(true);
+      try {
+        const prepared = await validateAndPrepareImage(file);
+        setChatImage((prev) => {
+          if (prev?.objectUrl) {
+            try {
+              URL.revokeObjectURL(prev.objectUrl);
+            } catch {}
+          }
+          return prepared;
+        });
+      } catch (err: any) {
+        setChatMediaError(err?.message || 'Gagal memproses file gambar.');
+      } finally {
+        setIsProcessingChatImage(false);
+        if (chatImageInputRef.current) chatImageInputRef.current.value = '';
+      }
+    } else {
+      setTarkibMediaError(null);
+      setAnalysisError(null);
+      setIsProcessingTarkibImage(true);
+      try {
+        const prepared = await validateAndPrepareImage(file);
+        setTarkibImage((prev) => {
+          if (prev?.objectUrl) {
+            try {
+              URL.revokeObjectURL(prev.objectUrl);
+            } catch {}
+          }
+          return prepared;
+        });
+      } catch (err: any) {
+        setTarkibMediaError(err?.message || 'Gagal memproses file gambar.');
+      } finally {
+        setIsProcessingTarkibImage(false);
+        if (tarkibImageInputRef.current) tarkibImageInputRef.current.value = '';
+      }
+    }
+  };
 
-    // If user was viewing past history, switch back to today's active conversation
+  const handleSendMessage = async (customPrompt?: string) => {
+    const textToSend = (customPrompt ?? inputMessage).trim();
+    const stagedImage = customPrompt ? null : chatImage;
+    const stagedAudio = customPrompt ? null : chatVoice.recordedAudio;
+
+    if (
+      (!textToSend && !stagedImage && !stagedAudio) ||
+      isLoading ||
+      chatVoice.isRecording ||
+      isProcessingChatImage ||
+      chatVoice.isPreparingAudio
+    ) {
+      return;
+    }
+
     if (isViewingHistory) {
       setSelectedDateKey(null);
     }
 
+    setChatMediaError(null);
+
+    const activeAttachmentsPayload: MultimodalMediaInput[] = [];
+    const initialAttachmentMeta: ChatAttachmentMeta[] = [];
+
+    if (stagedImage) {
+      activeAttachmentsPayload.push({
+        id: stagedImage.id,
+        kind: 'image',
+        mimeType: stagedImage.mimeType,
+        base64Data: stagedImage.base64Data,
+        fileName: stagedImage.fileName,
+        sizeBytes: stagedImage.sizeBytes,
+      });
+      initialAttachmentMeta.push({
+        id: stagedImage.id,
+        kind: 'image',
+        mimeType: stagedImage.mimeType,
+        fileName: stagedImage.fileName,
+        sizeBytes: stagedImage.sizeBytes,
+      });
+    }
+
+    if (stagedAudio) {
+      activeAttachmentsPayload.push({
+        id: stagedAudio.id,
+        kind: 'audio',
+        mimeType: stagedAudio.mimeType,
+        base64Data: stagedAudio.base64Data,
+        fileName: stagedAudio.fileName,
+        sizeBytes: stagedAudio.sizeBytes,
+        durationSec: stagedAudio.durationSec,
+      });
+      initialAttachmentMeta.push({
+        id: stagedAudio.id,
+        kind: 'audio',
+        mimeType: stagedAudio.mimeType,
+        fileName: stagedAudio.fileName,
+        sizeBytes: stagedAudio.sizeBytes,
+        durationSec: stagedAudio.durationSec,
+      });
+    }
+
+    const uid = userProfile?.uid || 'guest';
+
+    // Save binary media locally in IndexedDB so history bubbles display real preview & playback
+    if (stagedImage) {
+      await saveLocalMediaBlob(uid, stagedImage.id, stagedImage.blob, stagedImage.mimeType);
+    }
+    if (stagedAudio) {
+      await saveLocalMediaBlob(uid, stagedAudio.id, stagedAudio.blob, stagedAudio.mimeType);
+    }
+
     const userMsg: ChatMessageItem = {
       id: 'usr_' + Date.now(),
-      userId: userProfile?.uid || 'guest',
+      userId: uid,
       role: 'user',
-      content: textToSend.trim(),
+      content: textToSend,
       topic: selectedTopic,
+      ...(initialAttachmentMeta.length > 0 ? { attachments: initialAttachmentMeta } : {}),
       timestamp: new Date().toISOString(),
     };
 
+    const previousMessagesSnapshot = allMessages;
     const updatedWithUser = [...allMessages, userMsg];
     setAllMessages(updatedWithUser);
+
+    // Clear composer only after capturing staged items; restore if multimodal request fails
     if (!customPrompt) {
       setInputMessage('');
       try {
         sessionStorage.removeItem(STORAGE_KEY_MUSYRIF_DRAFT);
       } catch {}
+      setChatImage(null);
+      chatVoice.clearRecordedAudio();
     }
-    setIsLoading(true);
 
-    if (userProfile?.uid) {
-      try {
-        localStorage.setItem(`nahwulab_chats_${userProfile.uid}`, JSON.stringify(updatedWithUser));
-      } catch {}
+    setIsLoading(true);
+    if (stagedImage && stagedAudio) {
+      setLoadingStatusLabel('Musyrif sedang membaca gambar & mendengarkan suara...');
+    } else if (stagedImage) {
+      setLoadingStatusLabel('Musyrif sedang membaca gambar kitab...');
+    } else if (stagedAudio) {
+      setLoadingStatusLabel('Musyrif sedang mendengarkan & mentranskripsikan suara...');
+    } else {
+      setLoadingStatusLabel('');
     }
 
     try {
       recordActivity('chat');
 
-      // Filter today's messages for context history
-      const todayContext = updatedWithUser
+      const todayContext = previousMessagesSnapshot
         .filter((m) => getJakartaDateKey(m.timestamp) === todayKey)
         .map((m) => ({
           role: m.role,
           content: m.content,
+          transcription: m.transcription,
         }));
 
-      const replyText = await askNahwuAi(textToSend, todayContext, selectedTopic);
+      const aiRes = await askNahwuAiMultimodal(
+        textToSend,
+        todayContext,
+        selectedTopic,
+        activeAttachmentsPayload
+      );
+
+      // Enrich userMsg with recognized audio transcription and image reading summary
+      const enrichedAttachments: ChatAttachmentMeta[] | undefined = userMsg.attachments?.map(
+        (att) => {
+          if (att.kind === 'audio' && aiRes.audioTranscription) {
+            return { ...att, transcription: aiRes.audioTranscription };
+          }
+          if (att.kind === 'image' && aiRes.imageSummary) {
+            return { ...att, visualSummary: aiRes.imageSummary };
+          }
+          return att;
+        }
+      );
+
+      const finalizedUserMsg: ChatMessageItem = {
+        ...userMsg,
+        ...(enrichedAttachments ? { attachments: enrichedAttachments } : {}),
+        ...(aiRes.audioTranscription ? { transcription: aiRes.audioTranscription } : {}),
+      };
 
       const aiMsg: ChatMessageItem = {
-        id: 'ai_' + Date.now(),
-        userId: userProfile?.uid || 'guest',
+        id: 'ai_' + (Date.now() + 1),
+        userId: uid,
         role: 'assistant',
-        content: replyText,
+        content: aiRes.reply,
         topic: selectedTopic,
         timestamp: new Date().toISOString(),
       };
 
-      const finalUpdated = [...updatedWithUser, aiMsg];
+      const finalUpdated = [...previousMessagesSnapshot, finalizedUserMsg, aiMsg];
       setAllMessages(finalUpdated);
 
       if (userProfile?.uid) {
@@ -285,38 +554,35 @@ export const ChatTab: React.FC = () => {
 
         try {
           const chatsCol = collection(db, 'users', userProfile.uid, 'chats');
-          await addDoc(chatsCol, {
-            id: userMsg.id,
-            userId: userProfile.uid,
-            role: userMsg.role,
-            content: userMsg.content,
-            topic: userMsg.topic || 'umum',
-            timestamp: userMsg.timestamp,
-          });
-          await addDoc(chatsCol, {
-            id: aiMsg.id,
-            userId: userProfile.uid,
-            role: aiMsg.role,
-            content: aiMsg.content,
-            topic: aiMsg.topic || 'umum',
-            timestamp: aiMsg.timestamp,
-          });
+          await addDoc(chatsCol, buildCleanFirestoreChatDoc(finalizedUserMsg));
+          await addDoc(chatsCol, buildCleanFirestoreChatDoc(aiMsg));
         } catch (e) {
           console.warn('Could not persist chat in firestore:', e);
         }
       }
     } catch (err: any) {
       console.error('Chat error:', err);
-      const errorMsg: ChatMessageItem = {
-        id: 'err_' + Date.now(),
-        userId: userProfile?.uid || 'guest',
-        role: 'assistant',
-        content: 'Maaf, terjadi kendala saat menghubungkan dengan AI Nahwu. Silakan periksa koneksi dan coba beberapa saat lagi.',
-        timestamp: new Date().toISOString(),
-      };
-      setAllMessages((prev) => [...prev, errorMsg]);
+      // Roll back uncommitted optimistic turn & restore staged input so user can retry cleanly
+      setAllMessages(previousMessagesSnapshot);
+      if (!customPrompt) {
+        setInputMessage(textToSend);
+        try {
+          sessionStorage.setItem(STORAGE_KEY_MUSYRIF_DRAFT, textToSend);
+        } catch {}
+        if (stagedImage) {
+          setChatImage({
+            ...stagedImage,
+            objectUrl: URL.createObjectURL(stagedImage.blob),
+          });
+        }
+      }
+      setChatMediaError(
+        err?.message ||
+          'Gagal memproses pesan ke Tanya Musyrif. Lampiran Anda tetap dipertahankan—silakan coba kirim ulang.'
+      );
     } finally {
       setIsLoading(false);
+      setLoadingStatusLabel('');
     }
   };
 
@@ -335,32 +601,132 @@ export const ChatTab: React.FC = () => {
     if (analysisError) setAnalysisError(null);
   };
 
+  const canRunTarkib =
+    !analyzing &&
+    !tarkibVoice.isRecording &&
+    !isProcessingTarkibImage &&
+    !tarkibVoice.isPreparingAudio &&
+    (Boolean(customSentence.trim()) || Boolean(tarkibImage) || Boolean(tarkibVoice.recordedAudio));
+
   const handleRunAnalysis = async () => {
     const target = customSentence.trim();
-    if (!target) {
-      setAnalysisError('Silakan masukkan kalimat bahasa Arab terlebih dahulu.');
+    const activeAttachments: MultimodalMediaInput[] = [];
+    if (tarkibImage) {
+      activeAttachments.push({
+        id: tarkibImage.id,
+        kind: 'image',
+        mimeType: tarkibImage.mimeType,
+        base64Data: tarkibImage.base64Data,
+        fileName: tarkibImage.fileName,
+        sizeBytes: tarkibImage.sizeBytes,
+      });
+    }
+    if (tarkibVoice.recordedAudio) {
+      activeAttachments.push({
+        id: tarkibVoice.recordedAudio.id,
+        kind: 'audio',
+        mimeType: tarkibVoice.recordedAudio.mimeType,
+        base64Data: tarkibVoice.recordedAudio.base64Data,
+        fileName: tarkibVoice.recordedAudio.fileName,
+        sizeBytes: tarkibVoice.recordedAudio.sizeBytes,
+        durationSec: tarkibVoice.recordedAudio.durationSec,
+      });
+    }
+
+    if (!target && activeAttachments.length === 0) {
+      setAnalysisError(
+        'Silakan ketik kalimat bahasa Arab, unggah foto kitab/soal, atau rekam suara terlebih dahulu.'
+      );
       return;
     }
     if (analyzing) return;
 
     setAnalyzing(true);
     setAnalysisError(null);
+    setTarkibMediaError(null);
+    setPendingConfirmation(null);
     recordActivity('chat');
 
     try {
-      const res = await analyzeArabicSentence(target);
+      const response = await analyzeArabicSentenceMultimodal({
+        sentence: target,
+        attachments: activeAttachments,
+        confirmed: activeAttachments.length === 0,
+      });
+
+      if (response.status === 'needs_confirmation') {
+        setPendingConfirmation(response);
+        setConfirmationDraftSentence(response.detectedSentences[0] || target || '');
+        return;
+      }
+
+      const res = response.result;
       setAnalysisResult(res);
-      setAnalyzedSentence(target);
+      const finalSentence = res.sentence || target;
+      setAnalyzedSentence(finalSentence);
+      if (!target && finalSentence) {
+        setCustomSentence(finalSentence);
+      }
+
+      // Clear staged multimodal media on successful direct analysis
+      setTarkibImage(null);
+      tarkibVoice.clearRecordedAudio();
+
       try {
         sessionStorage.setItem(STORAGE_KEY_RESULT, JSON.stringify(res));
-        sessionStorage.setItem(STORAGE_KEY_ANALYZED_SENTENCE, target);
-        sessionStorage.setItem(STORAGE_KEY_SENTENCE, target);
+        sessionStorage.setItem(STORAGE_KEY_ANALYZED_SENTENCE, finalSentence);
+        sessionStorage.setItem(STORAGE_KEY_SENTENCE, target || finalSentence);
       } catch {}
     } catch (err: any) {
       console.error('Analysis failed:', err);
       setAnalysisError(
         err?.message || 'Gagal membedah kalimat baru. Hasil analisis sebelumnya tetap dipertahankan.'
       );
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleConfirmTarkibSentence = async () => {
+    const selected = confirmationDraftSentence.trim();
+    if (!selected || analyzing) {
+      setAnalysisError('Tuliskan atau pilih kalimat bahasa Arab yang akan dibedah.');
+      return;
+    }
+
+    setAnalyzing(true);
+    setAnalysisError(null);
+
+    try {
+      const response = await analyzeArabicSentenceMultimodal({
+        sentence: selected,
+        confirmed: true,
+      });
+
+      if (response.status === 'analyzed') {
+        const enrichedResult: SentenceAnalysisResult = {
+          ...response.result,
+          sourceTranscript: pendingConfirmation?.primaryTranscript || response.result.sourceTranscript,
+          visualSummary: pendingConfirmation?.visualSummary || response.result.visualSummary,
+        };
+        setAnalysisResult(enrichedResult);
+        setAnalyzedSentence(enrichedResult.sentence || selected);
+        setCustomSentence(enrichedResult.sentence || selected);
+        setPendingConfirmation(null);
+        setTarkibImage(null);
+        tarkibVoice.clearRecordedAudio();
+
+        try {
+          sessionStorage.setItem(STORAGE_KEY_RESULT, JSON.stringify(enrichedResult));
+          sessionStorage.setItem(
+            STORAGE_KEY_ANALYZED_SENTENCE,
+            enrichedResult.sentence || selected
+          );
+          sessionStorage.setItem(STORAGE_KEY_SENTENCE, enrichedResult.sentence || selected);
+        } catch {}
+      }
+    } catch (err: any) {
+      setAnalysisError(err?.message || 'Gagal membedah kalimat terpilih.');
     } finally {
       setAnalyzing(false);
     }
@@ -379,26 +745,49 @@ export const ChatTab: React.FC = () => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const canSendChat =
+    !isLoading &&
+    !chatVoice.isRecording &&
+    !isProcessingChatImage &&
+    !chatVoice.isPreparingAudio &&
+    (Boolean(inputMessage.trim()) || Boolean(chatImage) || Boolean(chatVoice.recordedAudio));
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Hidden File Inputs for Image Upload (Gallery & Mobile Camera Compatible) */}
+      <input
+        ref={chatImageInputRef}
+        type="file"
+        accept={IMAGE_ACCEPT_ATTR}
+        className="hidden"
+        onChange={(e) => handleSelectImageFile(e.target.files?.[0], 'chat')}
+      />
+      <input
+        ref={tarkibImageInputRef}
+        type="file"
+        accept={IMAGE_ACCEPT_ATTR}
+        className="hidden"
+        onChange={(e) => handleSelectImageFile(e.target.files?.[0], 'breakdown')}
+      />
+
       {/* Top Banner / Mode Switcher - Bubble Bash Bold Retail Aesthetic */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#0C122C] border-2 border-[#FFD233]/40 p-6 sm:p-7 rounded-[2rem] text-white shadow-xl shadow-[#0C122C]/15 mb-6 relative overflow-hidden">
         <div className="absolute w-64 h-64 rounded-full bg-[#FFD233]/10 blur-3xl -top-10 -right-10 pointer-events-none" />
         <div className="absolute w-64 h-64 rounded-full bg-[#FF2D78]/15 blur-3xl -bottom-10 -left-10 pointer-events-none" />
-        
+
         <div className="relative z-10">
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-[#FF2D78] text-white mb-2 shadow-xs">
-            <span>Laboratorium Nahwu &amp; Sharaf Interaktif</span>
+            <span>Laboratorium Nahwu &amp; Sharaf Multimodal</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
             Konsultasi &amp; Bedah I&apos;rab Digital
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl font-medium">
-            Tanyakan persoalan gramatika dan morfologi Arab atau bedah susunan tarkib kalimat secara otomatis kata demi kata.
+            Tanyakan persoalan gramatika atau bedah tarkib melalui tulisan, unggahan foto kitab, rekaman suara, maupun gabungan ketiganya.
           </p>
         </div>
 
-        {/* Mode Toggle Buttons - Bubble Bash Chunky Bubbly Pills */}
+        {/* Mode Toggle Buttons */}
         <div className="flex items-center bg-[#161F46] p-1.5 rounded-full border border-white/20 shrink-0 relative z-10 shadow-inner">
           <button
             onClick={() => handleModeChange('chat')}
@@ -428,12 +817,12 @@ export const ChatTab: React.FC = () => {
       {mode === 'chat' ? (
         /* CHAT VIEW */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Main Chat Box - Bubble Bash Clean Card */}
-          <div className="lg:col-span-8 bg-white rounded-3xl border-2 border-[#0C122C]/10 shadow-sm flex flex-col h-[700px] overflow-hidden">
+          {/* Main Chat Box */}
+          <div className="lg:col-span-8 bg-white rounded-3xl border-2 border-[#0C122C]/10 shadow-sm flex flex-col h-[740px] overflow-hidden">
             {/* Chat Header */}
-            <div className="px-6 py-4 bg-[#FFFDF5] border-b-2 border-[#0C122C]/10 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="relative">
+            <div className="px-6 py-4 bg-[#FFFDF5] border-b-2 border-[#0C122C]/10 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="relative shrink-0">
                   <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0C122C] to-[#1E1B4B] border-2 border-[#FFD233] p-1.5 flex items-center justify-center shadow-xs">
                     <img
                       src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
@@ -443,16 +832,16 @@ export const ChatTab: React.FC = () => {
                   </div>
                   <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#FF2D78] border-2 border-white"></span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-black text-[#0C122C]">Tanya Musyrif SmartKib</h3>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-bold">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-bold truncate">
                     <span>Berpedoman pada Muthammimah al-Jurumiyah &amp; Amtsilah Tasrifiyah</span>
                   </div>
                 </div>
               </div>
 
               {/* Topic Filter */}
-              <div className="flex items-center gap-1.5 text-xs">
+              <div className="flex items-center gap-1.5 text-xs shrink-0">
                 <span className="text-slate-500 font-bold hidden sm:inline">Fokus:</span>
                 <select
                   value={selectedTopic}
@@ -490,10 +879,13 @@ export const ChatTab: React.FC = () => {
               </div>
             )}
 
-            {/* Messages Scroll Area - Bubble Bash Cheerful Layout */}
+            {/* Messages Scroll Area */}
             <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 bg-[#FFFDF5]">
               {displayedMessages.map((msg) => {
-                const isAi = msg.role === 'assistant' || (msg as any).sender === 'ai' || (msg as any).role === 'model';
+                const isAi =
+                  msg.role === 'assistant' ||
+                  (msg as any).sender === 'ai' ||
+                  (msg as any).role === 'model';
                 const messageText = msg.content || (msg as any).text || '';
                 const isWelcomeCard = msg.id === 'welcome_today';
 
@@ -534,63 +926,99 @@ export const ChatTab: React.FC = () => {
                         </button>
                       )}
 
+                      {/* Multimodal Attachments & Transcription (User / History Bubbles) */}
+                      {(msg.attachments?.length || msg.transcription) && (
+                        <ChatMediaAttachmentView
+                          userId={msg.userId || userProfile?.uid || 'guest'}
+                          attachments={msg.attachments}
+                          transcription={msg.transcription}
+                          isUserBubble={!isAi}
+                          onZoomImage={(url, fileName, caption) =>
+                            setLightboxMedia({ url, fileName, caption })
+                          }
+                        />
+                      )}
+
                       {/* Clean Content without raw markdown and with Rujukan Card */}
-                      <div className={`leading-relaxed font-sans ${isAi ? 'text-[#0C122C]' : 'text-white'}`}>
-                        {(() => {
-                          const rujukanRegex = /(?:^|\n)(?:Rujukan|Sumber Rujukan):\s*([\s\S]*)$/i;
-                          const match = (messageText as string).match(rujukanRegex);
-                          const mainContent = match ? (messageText as string).replace(rujukanRegex, '').trim() : messageText;
-                          const rujukanContent = match ? match[1].trim() : null;
+                      {messageText && (
+                        <div
+                          className={`leading-relaxed font-sans ${
+                            isAi ? 'text-[#0C122C]' : 'text-white'
+                          }`}
+                        >
+                          {(() => {
+                            const rujukanRegex = /(?:^|\n)(?:Rujukan|Sumber Rujukan):\s*([\s\S]*)$/i;
+                            const match = (messageText as string).match(rujukanRegex);
+                            const mainContent = match
+                              ? (messageText as string).replace(rujukanRegex, '').trim()
+                              : messageText;
+                            const rujukanContent = match ? match[1].trim() : null;
 
-                          return (
-                            <div className="space-y-2">
-                              {((mainContent as string) || '').split('\n').map((rawLine: string, idx: number) => {
-                                const line = rawLine
-                                  .replace(/^###+\s*/, '')
-                                  .replace(/\*\*(.*?)\*\*/g, '$1')
-                                  .replace(/\*(.*?)\*/g, '$1')
-                                  .trim();
+                            return (
+                              <div className="space-y-2">
+                                {((mainContent as string) || '')
+                                  .split('\n')
+                                  .map((rawLine: string, idx: number) => {
+                                    const line = rawLine
+                                      .replace(/^###+\s*/, '')
+                                      .replace(/\*\*(.*?)\*\*/g, '$1')
+                                      .replace(/\*(.*?)\*/g, '$1')
+                                      .trim();
 
-                                if (!line) return <div key={idx} className="h-1" />;
+                                    if (!line) return <div key={idx} className="h-1" />;
 
-                                const isArabic = /[\u0600-\u06FF]/.test(line);
-                                const isBoldOrNumber = /^[0-9]+\.\s+/.test(line) || rawLine.startsWith('**') || rawLine.startsWith('###');
+                                    const isArabic = /[\u0600-\u06FF]/.test(line);
+                                    const isBoldOrNumber =
+                                      /^[0-9]+\.\s+/.test(line) ||
+                                      rawLine.startsWith('**') ||
+                                      rawLine.startsWith('###');
 
-                                return (
-                                  <p
-                                    key={idx}
-                                    className={`${
-                                      isArabic
-                                        ? `font-serif text-xl sm:text-2xl leading-loose font-black py-1 ${isAi ? 'text-[#0C122C]' : 'text-[#FFD233]'}`
-                                        : isBoldOrNumber
-                                        ? `font-black text-sm ${isAi ? 'text-[#0C122C]' : 'text-white'}`
-                                        : `text-sm font-normal ${isAi ? 'text-slate-700' : 'text-slate-100'}`
-                                    }`}
-                                  >
-                                    {line}
-                                  </p>
-                                );
-                              })}
+                                    return (
+                                      <p
+                                        key={idx}
+                                        className={`${
+                                          isArabic
+                                            ? `font-serif text-xl sm:text-2xl leading-loose font-black py-1 ${
+                                                isAi ? 'text-[#0C122C]' : 'text-[#FFD233]'
+                                              }`
+                                            : isBoldOrNumber
+                                            ? `font-black text-sm ${
+                                                isAi ? 'text-[#0C122C]' : 'text-white'
+                                              }`
+                                            : `text-sm font-normal ${
+                                                isAi ? 'text-slate-700' : 'text-slate-100'
+                                              }`
+                                        }`}
+                                      >
+                                        {line}
+                                      </p>
+                                    );
+                                  })}
 
-                              {rujukanContent && (
-                                <div className="mt-3 pt-2.5 border-t border-[#FDE047] flex items-start gap-2.5 bg-[#FFF9D2] p-3 rounded-2xl border-2 border-[#FDE047] shadow-2xs">
-                                  <BookOpen className="w-4 h-4 text-[#854D0E] shrink-0 mt-0.5" />
-                                  <div className="text-xs">
-                                    <span className="font-black text-[#854D0E] block text-[10px] uppercase tracking-wider">
-                                      Sumber Rujukan Kitab:
-                                    </span>
-                                    <span className="font-bold text-[#713F12] whitespace-pre-line leading-relaxed">
-                                      {rujukanContent}
-                                    </span>
+                                {rujukanContent && (
+                                  <div className="mt-3 pt-2.5 border-t border-[#FDE047] flex items-start gap-2.5 bg-[#FFF9D2] p-3 rounded-2xl border-2 border-[#FDE047] shadow-2xs">
+                                    <BookOpen className="w-4 h-4 text-[#854D0E] shrink-0 mt-0.5" />
+                                    <div className="text-xs">
+                                      <span className="font-black text-[#854D0E] block text-[10px] uppercase tracking-wider">
+                                        Sumber Rujukan Kitab:
+                                      </span>
+                                      <span className="font-bold text-[#713F12] whitespace-pre-line leading-relaxed">
+                                        {rujukanContent}
+                                      </span>
+                                    </div>
                                   </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()}
-                      </div>
+                                )}
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
 
-                      <div className={`text-[10px] mt-2 text-right font-bold ${isAi ? 'text-slate-400' : 'text-slate-300'}`}>
+                      <div
+                        className={`text-[10px] mt-2 text-right font-bold ${
+                          isAi ? 'text-slate-400' : 'text-slate-300'
+                        }`}
+                      >
                         {new Date(msg.timestamp).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -617,10 +1045,15 @@ export const ChatTab: React.FC = () => {
                       className="w-full h-full object-contain animate-pulse"
                     />
                   </div>
-                  <div className="bg-white border-2 border-[#0C122C]/10 rounded-2xl px-5 py-4 shadow-xs flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#FF2D78] animate-bounce"></span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#FFD233] animate-bounce [animation-delay:0.2s]"></span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#00D2FF] animate-bounce [animation-delay:0.4s]"></span>
+                  <div className="bg-white border-2 border-[#0C122C]/10 rounded-2xl px-5 py-3.5 shadow-xs flex items-center gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FF2D78] animate-bounce"></span>
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FFD233] animate-bounce [animation-delay:0.2s]"></span>
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#00D2FF] animate-bounce [animation-delay:0.4s]"></span>
+                    </div>
+                    {loadingStatusLabel && (
+                      <span className="text-xs font-bold text-slate-600">{loadingStatusLabel}</span>
+                    )}
                   </div>
                 </div>
               )}
@@ -628,7 +1061,7 @@ export const ChatTab: React.FC = () => {
               <div ref={chatEndRef} />
             </div>
 
-            {/* Input Box Form / History Footer - Bubble Bash Bubbly Input */}
+            {/* Input Box Form / History Footer */}
             <div className="p-4 bg-white border-t-2 border-[#0C122C]/10">
               {isViewingHistory ? (
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-[#FFF9D2] rounded-2xl border-2 border-[#FDE047]">
@@ -646,37 +1079,76 @@ export const ChatTab: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={inputMessage}
-                    onChange={(e) => handleInputChange(e.target.value)}
-                    placeholder="Tanyakan persoalan Nahwu, Shorof, atau ketik kalimat Arab..."
-                    className="flex-1 px-5 py-3.5 rounded-full bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] placeholder-slate-400 text-sm focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 transition-all font-semibold"
+                <div>
+                  <MultimodalComposerBar
+                    selectedImage={chatImage}
+                    isProcessingImage={isProcessingChatImage}
+                    onRemoveImage={() => setChatImage(null)}
+                    onZoomImage={(url, fileName) => setLightboxMedia({ url, fileName })}
+                    isRecording={chatVoice.isRecording}
+                    isPreparingAudio={chatVoice.isPreparingAudio}
+                    elapsedSec={chatVoice.elapsedSec}
+                    recordedAudio={chatVoice.recordedAudio}
+                    onStopRecording={chatVoice.stopRecording}
+                    onCancelRecording={chatVoice.cancelRecording}
+                    onDeleteAudio={chatVoice.clearRecordedAudio}
+                    onReRecordAudio={() => {
+                      chatVoice.clearRecordedAudio();
+                      chatVoice.startRecording();
+                    }}
+                    error={chatMediaError}
+                    onDismissError={() => setChatMediaError(null)}
                     disabled={isLoading}
                   />
-                  <button
-                    type="submit"
-                    disabled={!inputMessage.trim() || isLoading}
-                    className="px-6 py-3.5 rounded-full bg-[#FF2D78] hover:bg-[#E02468] text-white font-black text-sm shadow-md shadow-[#FF2D78]/30 transition-all flex items-center gap-2 disabled:opacity-50 active:translate-y-0.5 cursor-pointer"
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }}
+                    className="flex items-center gap-2"
                   >
-                    <span>Kirim</span>
-                    <Send className="w-4 h-4" />
-                  </button>
-                </form>
+                    <MultimodalTriggerButtons
+                      onSelectImageClick={() => chatImageInputRef.current?.click()}
+                      onStartRecording={chatVoice.startRecording}
+                      onStopRecording={chatVoice.stopRecording}
+                      isRecording={chatVoice.isRecording}
+                      isProcessingImage={isProcessingChatImage}
+                      isPreparingAudio={chatVoice.isPreparingAudio}
+                      disabled={isLoading}
+                      micSupported={chatVoice.isSupported}
+                    />
+
+                    <input
+                      type="text"
+                      value={inputMessage}
+                      onChange={(e) => handleInputChange(e.target.value)}
+                      placeholder={
+                        chatImage || chatVoice.recordedAudio
+                          ? 'Tambahkan keterangan atau langsung tekan Kirim...'
+                          : 'Ketik pertanyaan, unggah foto kitab, atau rekam suara...'
+                      }
+                      className="flex-1 min-w-0 px-4 sm:px-5 py-3 rounded-full bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] placeholder-slate-400 text-sm focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 transition-all font-semibold"
+                      disabled={isLoading}
+                    />
+
+                    <button
+                      type="submit"
+                      disabled={!canSendChat}
+                      className="px-5 sm:px-6 py-3 rounded-full bg-[#FF2D78] hover:bg-[#E02468] text-white font-black text-sm shadow-md shadow-[#FF2D78]/30 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:translate-y-0.5 cursor-pointer shrink-0"
+                    >
+                      <span className="hidden sm:inline">Kirim</span>
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </form>
+                </div>
               )}
             </div>
           </div>
 
           {/* Right Column: Riwayat Chat Panel & Info Guide */}
           <div className="lg:col-span-4 space-y-5">
-            {/* Riwayat Chat Panel - Bubble Bash Crisp Card */}
+            {/* Riwayat Chat Panel */}
             <div className="bg-white rounded-3xl p-5 border-2 border-[#0C122C]/10 shadow-sm">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2 text-[#0C122C] font-black text-sm">
@@ -710,7 +1182,7 @@ export const ChatTab: React.FC = () => {
                   <MessageSquare className="w-8 h-8 text-[#FF2D78]/50 mx-auto mb-2" />
                   <p className="text-xs font-black text-[#0C122C]">Belum Ada Riwayat Chat</p>
                   <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                    Pertanyaan yang Anda ajukan kepada Musyrif akan otomatis diarsipkan di sini per hari.
+                    Pertanyaan teks, foto kitab, atau suara yang Anda ajukan akan otomatis diarsipkan di sini per hari.
                   </p>
                 </div>
               ) : (
@@ -735,9 +1207,7 @@ export const ChatTab: React.FC = () => {
                         <div className="flex items-center justify-between mb-1.5">
                           <div className="flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 text-[#FF2D78] shrink-0" />
-                            <span className="text-xs font-black text-[#0C122C]">
-                              {session.label}
-                            </span>
+                            <span className="text-xs font-black text-[#0C122C]">{session.label}</span>
                             {isCurrentToday ? (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#FF2D78] text-white shadow-2xs">
                                 Aktif
@@ -773,14 +1243,14 @@ export const ChatTab: React.FC = () => {
               )}
             </div>
 
-            {/* Guide Card (Karakteristik Percakapan Harian) - Bubble Bash Style */}
+            {/* Guide Card */}
             <div className="bg-white rounded-3xl p-5 border-2 border-[#0C122C]/10 shadow-sm">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2 text-[#0C122C] font-black text-sm">
                   <div className="w-8 h-8 rounded-2xl bg-[#FFF9D2] text-[#854D0E] flex items-center justify-center font-black border border-[#FDE047] shadow-2xs">
                     <Info className="w-4 h-4" />
                   </div>
-                  <span>Karakteristik Percakapan Harian</span>
+                  <span>Panduan Konsultasi Multimodal</span>
                 </div>
                 <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-[#E0F9FF] text-[#0369A1] border border-[#BAE6FD]">
                   WIB Realtime
@@ -789,15 +1259,22 @@ export const ChatTab: React.FC = () => {
               <ul className="text-xs text-slate-600 space-y-2.5 leading-relaxed font-semibold">
                 <li className="flex items-start gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#FF2D78] mt-1.5 shrink-0"></span>
-                  <span>Percakapan hari ini tersimpan otomatis dan dapat dilanjutkan sewaktu-waktu.</span>
+                  <span>
+                    Unggah foto halaman kitab, tabel tashrif, atau catatan tangan (JPG, PNG, WEBP, HEIC) untuk ditelaah langsung oleh Musyrif.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#FF6B00] mt-1.5 shrink-0"></span>
-                  <span>Saat berganti hari (WIB), room chat utama otomatis siap untuk sesi baru dan riwayat hari sebelumnya tersimpan rapi di atas.</span>
+                  <span>
+                    Rekam pertanyaan suara berbahasa Indonesia, Arab fusha, atau campuran keduanya lalu dengarkan pratinjau sebelum dikirim.
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#00D2FF] mt-1.5 shrink-0"></span>
-                  <span>Klik salah satu sesi di panel <strong className="text-[#FF2D78]">Riwayat Chat</strong> untuk membaca kembali penjelasan Musyrif tanpa memicu AI ulang.</span>
+                  <span>
+                    Anda dapat menggabungkan teks + gambar + suara sekaligus dalam satu kiriman, dan seluruh transkripsi tersimpan rapi di{' '}
+                    <strong className="text-[#FF2D78]">Riwayat Chat</strong>.
+                  </span>
                 </li>
               </ul>
             </div>
@@ -817,29 +1294,69 @@ export const ChatTab: React.FC = () => {
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 mb-5 leading-relaxed font-semibold">
-              Ketik atau tempel kalimat bahasa Arab lengkap dengan harakat untuk membedah susunan sintaksis (tarkib), kedudukan gramatikal kata, tanda i'rab, dan tinjauan morfologi (shorof) kata demi kata.
+              Ketik kalimat Arab, unggah foto halaman kitab/catatan, rekam suara bacaan atau instruksi, maupun gabungkan ketiganya untuk membedah tarkib, kedudukan kata, tanda i&apos;rab, dan shorofnya.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                type="text"
-                dir="rtl"
-                value={customSentence}
-                onChange={(e) => handleSentenceInputChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !analyzing && customSentence.trim()) {
-                    e.preventDefault();
-                    handleRunAnalysis();
+            {/* Staged Image / Voice Preview & Errors for Bedah Tarkib */}
+            <MultimodalComposerBar
+              selectedImage={tarkibImage}
+              isProcessingImage={isProcessingTarkibImage}
+              onRemoveImage={() => setTarkibImage(null)}
+              onZoomImage={(url, fileName) => setLightboxMedia({ url, fileName })}
+              isRecording={tarkibVoice.isRecording}
+              isPreparingAudio={tarkibVoice.isPreparingAudio}
+              elapsedSec={tarkibVoice.elapsedSec}
+              recordedAudio={tarkibVoice.recordedAudio}
+              onStopRecording={tarkibVoice.stopRecording}
+              onCancelRecording={tarkibVoice.cancelRecording}
+              onDeleteAudio={tarkibVoice.clearRecordedAudio}
+              onReRecordAudio={() => {
+                tarkibVoice.clearRecordedAudio();
+                tarkibVoice.startRecording();
+              }}
+              error={tarkibMediaError}
+              onDismissError={() => setTarkibMediaError(null)}
+              disabled={analyzing}
+            />
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="flex items-center gap-2 flex-1">
+                <MultimodalTriggerButtons
+                  onSelectImageClick={() => tarkibImageInputRef.current?.click()}
+                  onStartRecording={tarkibVoice.startRecording}
+                  onStopRecording={tarkibVoice.stopRecording}
+                  isRecording={tarkibVoice.isRecording}
+                  isProcessingImage={isProcessingTarkibImage}
+                  isPreparingAudio={tarkibVoice.isPreparingAudio}
+                  disabled={analyzing}
+                  micSupported={tarkibVoice.isSupported}
+                />
+
+                <input
+                  type="text"
+                  dir="rtl"
+                  value={customSentence}
+                  onChange={(e) => handleSentenceInputChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && canRunTarkib) {
+                      e.preventDefault();
+                      handleRunAnalysis();
+                    }
+                  }}
+                  placeholder={
+                    tarkibImage || tarkibVoice.recordedAudio
+                      ? 'Tambahkan instruksi/catatan atau langsung klik Bedah...'
+                      : 'Ketik kalimat Arab (misal: كَتَبَ زَيْدٌ الدَّرْسَ) atau gunakan foto/suara...'
                   }
-                }}
-                placeholder="Ketik kalimat Arab di sini (misal: كَتَبَ زَيْدٌ الدَّرْسَ)..."
-                className="flex-1 font-serif text-xl sm:text-2xl px-5 py-3.5 rounded-2xl bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 text-right placeholder:text-slate-400 placeholder:text-base placeholder:font-sans transition-all"
-                disabled={analyzing}
-              />
+                  className="flex-1 min-w-0 font-serif text-xl sm:text-2xl px-5 py-3 rounded-2xl bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 text-right placeholder:text-slate-400 placeholder:text-sm sm:placeholder:text-base placeholder:font-sans transition-all"
+                  disabled={analyzing}
+                />
+              </div>
+
               <button
                 type="button"
                 onClick={() => handleRunAnalysis()}
-                disabled={analyzing || !customSentence.trim()}
+                disabled={!canRunTarkib}
                 className="px-7 py-3.5 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] text-white font-black text-sm shadow-md shadow-[#FF2D78]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
               >
                 <Layers className={`w-4 h-4 ${analyzing ? 'animate-spin' : ''}`} />
@@ -847,7 +1364,7 @@ export const ChatTab: React.FC = () => {
               </button>
             </div>
 
-            {/* Quick Example Chips - Bubble Bash Bubbly Pills */}
+            {/* Quick Example Chips */}
             <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
               <span className="text-[11px] font-black text-slate-500">Contoh Kalimat Populer:</span>
               {[
@@ -869,6 +1386,117 @@ export const ChatTab: React.FC = () => {
             </div>
           </div>
 
+          {/* Disambiguation / Confirmation Panel when multiple sentences or uncertain reading */}
+          {pendingConfirmation && (
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-[#00D2FF] shadow-md space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#E0F9FF] text-[#0369A1] flex items-center justify-center shrink-0 border border-[#BAE6FD]">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FFF9D2] text-[#854D0E] border border-[#FDE047]">
+                    Konfirmasi Kalimat Hasil Baca
+                  </span>
+                  <h4 className="text-base sm:text-lg font-black text-[#0C122C] mt-1">
+                    Pilih atau Sempurnakan Kalimat Sebelum Dibedah
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
+                    {pendingConfirmation.ambiguityReason}
+                  </p>
+                </div>
+              </div>
+
+              {(pendingConfirmation.primaryTranscript || pendingConfirmation.visualSummary) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {pendingConfirmation.primaryTranscript && (
+                    <div className="p-3 rounded-2xl bg-[#E0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
+                      <div className="flex items-center gap-1.5 font-black uppercase text-[10px] mb-1">
+                        <Mic className="w-3.5 h-3.5" />
+                        <span>Transkripsi Suara Terdengar</span>
+                      </div>
+                      <p dir="auto" className="font-bold text-sm text-[#0C122C]">
+                        {pendingConfirmation.primaryTranscript}
+                      </p>
+                    </div>
+                  )}
+                  {pendingConfirmation.visualSummary && (
+                    <div className="p-3 rounded-2xl bg-[#FFF9D2] border border-[#FDE047] text-xs text-[#854D0E]">
+                      <div className="flex items-center gap-1.5 font-black uppercase text-[10px] mb-1">
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Ringkasan Bacaan Gambar</span>
+                      </div>
+                      <p className="font-bold text-[#713F12]">{pendingConfirmation.visualSummary}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {pendingConfirmation.detectedSentences.length > 0 && (
+                <div>
+                  <span className="text-xs font-black text-[#0C122C] block mb-2">
+                    Kalimat Arab yang Terdeteksi ({pendingConfirmation.detectedSentences.length}):
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {pendingConfirmation.detectedSentences.map((sent, idx) => {
+                      const isPicked = confirmationDraftSentence.trim() === sent.trim();
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setConfirmationDraftSentence(sent)}
+                          dir="rtl"
+                          className={`px-4 py-2 rounded-2xl border-2 font-serif text-lg sm:text-xl transition-all cursor-pointer ${
+                            isPicked
+                              ? 'bg-[#0C122C] text-[#FFD233] border-[#FF2D78] shadow-sm'
+                              : 'bg-[#FFFDF5] hover:bg-[#FFE5EE] text-[#0C122C] border-[#0C122C]/15'
+                          }`}
+                        >
+                          {sent}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="text-xs font-black text-[#0C122C] block mb-1.5">
+                  Periksa atau Sunting Kalimat Arab (beserta harakat bila perlu):
+                </label>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <input
+                    type="text"
+                    dir="rtl"
+                    value={confirmationDraftSentence}
+                    onChange={(e) => setConfirmationDraftSentence(e.target.value)}
+                    className="flex-1 font-serif text-xl sm:text-2xl px-5 py-3 rounded-2xl bg-[#FFFDF5] border-2 border-[#0C122C]/20 text-[#0C122C] text-right focus:bg-white focus:outline-hidden focus:border-[#FF2D78]"
+                    placeholder="تأكد من صحة الجملة هنا..."
+                    disabled={analyzing}
+                  />
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPendingConfirmation(null)}
+                      disabled={analyzing}
+                      className="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmTarkibSentence}
+                      disabled={analyzing || !confirmationDraftSentence.trim()}
+                      className="px-6 py-3 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] text-white font-black text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Bedah I&apos;rab Kalimat Terpilih</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Error Alert (Retains Previous Result) */}
           {analysisError && (
             <div className="p-4 sm:p-5 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-800 flex items-start gap-3 shadow-2xs">
@@ -878,7 +1506,9 @@ export const ChatTab: React.FC = () => {
                 <p className="mt-0.5 font-medium">{analysisError}</p>
                 {analysisResult && (
                   <p className="mt-1.5 text-rose-700 text-xs font-semibold">
-                    Hasil analisis sebelumnya untuk kalimat &quot;<span className="font-serif font-black">{analysisResult.sentence}</span>&quot; tetap dipertahankan dan ditampilkan di bawah.
+                    Hasil analisis sebelumnya untuk kalimat &quot;
+                    <span className="font-serif font-black">{analysisResult.sentence}</span>&quot; tetap
+                    dipertahankan dan ditampilkan di bawah.
                   </p>
                 )}
               </div>
@@ -890,20 +1520,21 @@ export const ChatTab: React.FC = () => {
             <div className="p-4 rounded-3xl bg-[#FFF9D2] border-2 border-[#FDE047] text-[#854D0E] flex items-center gap-3 animate-pulse shadow-2xs">
               <div className="w-5 h-5 border-2 border-[#FF2D78] border-t-transparent rounded-full animate-spin shrink-0"></div>
               <p className="text-xs sm:text-sm font-bold">
-                Sedang membedah tarkib dan gramatika kalimat... Mohon tunggu sejenak.
+                Sedang membaca input multimodal dan membedah tarkib kata demi kata... Mohon tunggu sejenak.
               </p>
             </div>
           )}
 
           {/* Initial State when no analysis yet */}
-          {!analysisResult && !analyzing && !analysisError && (
+          {!analysisResult && !analyzing && !analysisError && !pendingConfirmation && (
             <div className="bg-white rounded-3xl p-8 border-2 border-dashed border-[#0C122C]/15 text-center text-slate-500">
               <div className="w-12 h-12 rounded-2xl bg-[#FFE5EE] text-[#FF2D78] mx-auto flex items-center justify-center mb-3 border border-[#FF2D78]/20">
                 <Layers className="w-6 h-6" />
               </div>
               <h4 className="text-sm font-black text-[#0C122C]">Belum Ada Kalimat yang Dianalisis</h4>
               <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed font-semibold">
-                Silakan ketik kalimat bahasa Arab pada kolom input di atas, kemudian klik tombol <strong className="text-[#FF2D78]">&quot;Bedah I&apos;rab Sekarang&quot;</strong> untuk memulai telaah gramatikal.
+                Ketik kalimat bahasa Arab, unggah foto kitab/soal, atau rekam suara di atas, lalu tekan{' '}
+                <strong className="text-[#FF2D78]">&quot;Bedah I&apos;rab Sekarang&quot;</strong> untuk memulai telaah gramatikal.
               </p>
             </div>
           )}
@@ -911,19 +1542,50 @@ export const ChatTab: React.FC = () => {
           {/* Analysis Output Section */}
           {analysisResult && (
             <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-[#0C122C]/10 shadow-sm space-y-6">
-              {/* Notice if user changed input but hasn't clicked analyze */}
-              {customSentence.trim() && analyzedSentence && customSentence.trim() !== analyzedSentence && (
-                <div className="px-4 py-2.5 rounded-2xl bg-[#FFF9D2] text-[#854D0E] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 border border-[#FDE047] font-bold">
-                  <span>
-                    Menampilkan hasil analisis untuk: <strong className="font-serif text-[#0C122C] text-base">{analysisResult.sentence}</strong>
-                  </span>
-                  <span className="text-[#BE123C] text-[11px] font-black">
-                    Tekan tombol &quot;Bedah I&apos;rab Sekarang&quot; untuk memproses kalimat baru yang sedang diketik
-                  </span>
+              {/* Source transcript / visual summary notice if analyzed from multimodal input */}
+              {(analysisResult.sourceTranscript || analysisResult.visualSummary) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {analysisResult.sourceTranscript && (
+                    <div className="px-4 py-3 rounded-2xl bg-[#E0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
+                      <span className="font-black uppercase text-[10px] tracking-wider flex items-center gap-1.5 mb-0.5">
+                        <Mic className="w-3.5 h-3.5" />
+                        <span>Transkripsi Suara Sumber</span>
+                      </span>
+                      <p dir="auto" className="font-bold text-[#0C122C] text-sm">
+                        {analysisResult.sourceTranscript}
+                      </p>
+                    </div>
+                  )}
+                  {analysisResult.visualSummary && (
+                    <div className="px-4 py-3 rounded-2xl bg-[#FFF9D2] border border-[#FDE047] text-xs text-[#854D0E]">
+                      <span className="font-black uppercase text-[10px] tracking-wider flex items-center gap-1.5 mb-0.5">
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Konteks Gambar Sumber</span>
+                      </span>
+                      <p className="font-bold text-[#713F12]">{analysisResult.visualSummary}</p>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* Top Summary Banner - Bubble Bash Midnight Navy Header */}
+              {/* Notice if user changed input but hasn't clicked analyze */}
+              {customSentence.trim() &&
+                analyzedSentence &&
+                customSentence.trim() !== analyzedSentence && (
+                  <div className="px-4 py-2.5 rounded-2xl bg-[#FFF9D2] text-[#854D0E] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 border border-[#FDE047] font-bold">
+                    <span>
+                      Menampilkan hasil analisis untuk:{' '}
+                      <strong className="font-serif text-[#0C122C] text-base">
+                        {analysisResult.sentence}
+                      </strong>
+                    </span>
+                    <span className="text-[#BE123C] text-[11px] font-black">
+                      Tekan tombol &quot;Bedah I&apos;rab Sekarang&quot; untuk memproses kalimat baru
+                    </span>
+                  </div>
+                )}
+
+              {/* Top Summary Banner */}
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-3xl bg-gradient-to-r from-[#0C122C] via-[#161F46] to-[#0A0F24] border-2 border-[#FFD233] text-white shadow-md">
                 <div>
                   <span className="text-[11px] font-black uppercase tracking-wider text-[#FFD233] block mb-1">
@@ -933,7 +1595,7 @@ export const ChatTab: React.FC = () => {
                     {analysisResult.overallGrammar || 'Jumlah Kalimat Mufidah'}
                   </h4>
                   <p className="text-sm text-slate-300 mt-1 italic font-semibold">
-                    "{analysisResult.translation}"
+                    &quot;{analysisResult.translation}&quot;
                   </p>
                 </div>
                 <div className="font-serif text-3xl sm:text-4xl font-black text-[#FFD233] text-right dir-rtl">
@@ -941,7 +1603,7 @@ export const ChatTab: React.FC = () => {
                 </div>
               </div>
 
-              {/* Word by Word Cards & Table */}
+              {/* Word by Word Cards */}
               <div>
                 <h4 className="text-sm font-black text-[#0C122C] mb-3 flex items-center gap-2">
                   <span>Rincian Gramatikal Kata Demi Kata (Tarkib &amp; Shorof)</span>
@@ -965,7 +1627,7 @@ export const ChatTab: React.FC = () => {
                           </span>
                         </div>
 
-                        {/* Badges for Type & Case - Bubble Bash Colorful Retail Grammar Pills */}
+                        {/* Badges for Type & Case */}
                         <div className="flex flex-wrap gap-1.5 mb-3">
                           <span className="px-3 py-0.5 rounded-full text-xs font-black bg-[#E0F9FF] text-[#0369A1] border border-[#BAE6FD]">
                             {item.type}
@@ -975,15 +1637,26 @@ export const ChatTab: React.FC = () => {
                             let badgeCls = 'bg-[#E0F9FF] text-[#0284C7] border-[#38BDF8]';
                             if (c.includes('manshub') || c.includes('nashab') || c.includes('fathah')) {
                               badgeCls = 'bg-[#FFF9D2] text-[#A16207] border-[#FACC15]';
-                            } else if (c.includes('majrur') || c.includes('jar') || c.includes('kasrah') || c.includes('khafadh')) {
+                            } else if (
+                              c.includes('majrur') ||
+                              c.includes('jar') ||
+                              c.includes('kasrah') ||
+                              c.includes('khafadh')
+                            ) {
                               badgeCls = 'bg-[#F3E8FF] text-[#7E22CE] border-[#D8B4FE]';
-                            } else if (c.includes('majzum') || c.includes('jazm') || c.includes('sukun')) {
+                            } else if (
+                              c.includes('majzum') ||
+                              c.includes('jazm') ||
+                              c.includes('sukun')
+                            ) {
                               badgeCls = 'bg-[#FFE5EE] text-[#BE123C] border-[#FDA4AF]';
                             } else if (c.includes('mabni')) {
                               badgeCls = 'bg-slate-100 text-slate-800 border-slate-200';
                             }
                             return (
-                              <span className={`px-3 py-0.5 rounded-full text-xs font-black border ${badgeCls}`}>
+                              <span
+                                className={`px-3 py-0.5 rounded-full text-xs font-black border ${badgeCls}`}
+                              >
                                 {item.irabCase}
                               </span>
                             );
@@ -997,7 +1670,7 @@ export const ChatTab: React.FC = () => {
                             <span className="font-black text-[#0C122C] text-sm">{item.position}</span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block font-bold">Tanda I'rab:</span>
+                            <span className="text-slate-400 block font-bold">Tanda I&apos;rab:</span>
                             <span className="font-bold text-slate-800">{item.marker}</span>
                           </div>
                           {item.morphology && (
@@ -1021,7 +1694,7 @@ export const ChatTab: React.FC = () => {
                 </div>
               </div>
 
-              {/* Kitab Turats Reference Card - Bubble Bash Golden Card */}
+              {/* Kitab Turats Reference Card */}
               {analysisResult.kitabReference && (
                 <div className="p-4 sm:p-5 rounded-3xl bg-[#FFF9D2] border-2 border-[#FDE047] text-[#854D0E] flex items-start gap-3 shadow-2xs">
                   <div className="w-9 h-9 rounded-2xl bg-[#FF6B00] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -1029,7 +1702,7 @@ export const ChatTab: React.FC = () => {
                   </div>
                   <div>
                     <h5 className="text-xs font-black uppercase tracking-wider text-[#854D0E]">
-                      Rujukan Kitab Turats Mu'tamad
+                      Rujukan Kitab Turats Mu&apos;tamad
                     </h5>
                     <p className="text-xs sm:text-sm font-bold text-[#713F12] mt-0.5">
                       {analysisResult.kitabReference}
@@ -1041,6 +1714,14 @@ export const ChatTab: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Lightbox Modal for Enlarged Image Previews */}
+      <ImageLightboxModal
+        imageUrl={lightboxMedia?.url || null}
+        fileName={lightboxMedia?.fileName}
+        caption={lightboxMedia?.caption}
+        onClose={() => setLightboxMedia(null)}
+      />
     </div>
   );
 };

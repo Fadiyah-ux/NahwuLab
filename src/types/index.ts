@@ -48,13 +48,44 @@ export interface StreakLogItem {
   timestamp: string;
 }
 
+export type MultimodalAttachmentKind = 'image' | 'audio';
+
+export interface ChatAttachmentMeta {
+  id: string;
+  kind: MultimodalAttachmentKind;
+  mimeType: string;
+  fileName: string;
+  sizeBytes: number;
+  durationSec?: number;
+  transcription?: string;
+  visualSummary?: string;
+}
+
+export interface MultimodalMediaInput {
+  id: string;
+  kind: MultimodalAttachmentKind;
+  mimeType: string;
+  base64Data: string;
+  fileName: string;
+  sizeBytes: number;
+  durationSec?: number;
+}
+
 export interface ChatMessageItem {
   id: string;
   userId: string;
   role: 'user' | 'assistant';
   content: string;
   topic?: 'nahwu' | 'shorof' | 'irab' | 'umum';
+  attachments?: ChatAttachmentMeta[];
+  transcription?: string;
   timestamp: string;
+}
+
+export interface AskNahwuResponse {
+  reply: string;
+  audioTranscription?: string;
+  imageSummary?: string;
 }
 
 export type ExerciseCategory = 'nahwu' | 'shorof' | 'irab';
@@ -128,7 +159,27 @@ export interface SentenceAnalysisResult {
   overallGrammar: string;
   words: WordAnalysis[];
   kitabReference?: string;
+  sourceTranscript?: string;
+  visualSummary?: string;
 }
+
+export interface BedahTarkibConfirmationPayload {
+  status: 'needs_confirmation';
+  detectedSentences: string[];
+  primaryTranscript?: string;
+  visualSummary?: string;
+  ambiguityReason: string;
+  confidence?: 'medium' | 'low';
+}
+
+export interface BedahTarkibAnalyzedPayload {
+  status: 'analyzed';
+  result: SentenceAnalysisResult;
+}
+
+export type BedahTarkibResponse =
+  | BedahTarkibConfirmationPayload
+  | BedahTarkibAnalyzedPayload;
 
 export type BabQuestionType =
   | 'concept'
