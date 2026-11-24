@@ -109,10 +109,10 @@ const MainLayout: React.FC = () => {
               />
             </div>
             <div className="text-left">
-              <div className="font-black text-[#0C122C] text-sm tracking-tight">
+              <div className="font-bold text-[#0C122C] text-[16px] tracking-tight">
                 Smart<span className="text-[#FF2D78]">Kib</span>
               </div>
-              <div className="text-[11px] text-slate-500 font-semibold">
+              <div className="text-[12pt] text-slate-600 leading-[1.5]">
                 Platform Pembelajaran Nahwu &amp; Sharaf Berbasis 2 Kitab Rujukan Turats
               </div>
             </div>

@@ -119,8 +119,8 @@ export const AdminTab: React.FC = () => {
         <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#FFD233]/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-[#FF2D78]/15 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
+        <div className="relative z-10 flex flex-col items-center text-center gap-5">
+          <div className="flex flex-col items-center gap-3 max-w-2xl mx-auto">
             <div className="w-16 h-16 rounded-2xl bg-[#161F46] p-2 flex items-center justify-center border-2 border-[#FFD233]/40 shrink-0 shadow-md">
               <img
                 src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
@@ -128,15 +128,15 @@ export const AdminTab: React.FC = () => {
                 className="w-full h-full object-contain filter drop-shadow-md"
               />
             </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-[#FFD233]/20 text-[#FFD233] border border-[#FFD233]/40 shadow-xs mb-2">
+            <div className="text-center">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-[#FFD233]/20 text-[#FFD233] border border-[#FFD233]/40 shadow-xs mb-2">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#FFD233]" />
                 <span>Lembaga Pengawas &amp; Pengembang Kurikulum SmartKib</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              <h1 className="text-[16px] sm:text-[20px] font-bold tracking-tight text-white text-center">
                 Panel Kendali Administrator
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1 max-w-xl leading-relaxed">
+              <p className="text-[12pt] text-slate-300 mt-1.5 max-w-xl mx-auto leading-[1.55] text-center">
                 Selamat datang Ustadzah Izzah Fadiyah. Di sini Anda dapat menambahkan soal latihan baru, meninjau status sistem, dan mengelola materi kurikulum santri.
               </p>
             </div>
@@ -146,9 +146,9 @@ export const AdminTab: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-[#FFD233]/20 flex items-center justify-center text-[#FFD233] border border-[#FFD233]/30">
               <ShieldCheck className="w-6 h-6" />
             </div>
-            <div>
+            <div className="text-center">
               <span className="text-xs text-slate-400 font-bold block">Status Akun</span>
-              <span className="text-sm font-black text-white">Admin Terverifikasi</span>
+              <span className="text-[12pt] font-bold text-white">Admin Terverifikasi</span>
             </div>
           </div>
         </div>
@@ -191,16 +191,16 @@ export const AdminTab: React.FC = () => {
 
       {/* Add New Exercise Form */}
       <div className="bg-white rounded-[2rem] p-6 sm:p-8 border-2 border-slate-200/90 shadow-sm">
-        <div className="flex items-center justify-between border-b-2 border-slate-100 pb-4 mb-6">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-[#FFF9D2] text-[#FF6B00] flex items-center justify-center border-2 border-[#FFD233]">
+        <div className="flex flex-col items-center justify-center gap-2 border-b-2 border-slate-100 pb-4 mb-6 text-center">
+          <div className="inline-flex items-center justify-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-[#FFF9D2] text-[#FF6B00] flex items-center justify-center border-2 border-[#FFD233] shrink-0">
               <PlusCircle className="w-5 h-5" />
             </div>
-            <h2 className="text-base sm:text-lg font-black text-[#0C122C]">
+            <h2 className="text-[16px] sm:text-[18px] font-bold text-[#0C122C] text-center">
               Tambah Soal Latihan &amp; Kuis Baru (Simpan ke Firestore)
             </h2>
           </div>
-          <span className="text-xs text-[#0C122C] font-black bg-[#E0F9FF] px-3 py-1 rounded-full border border-[#00D2FF]/40">
+          <span className="text-xs text-[#0C122C] font-bold bg-[#E0F9FF] px-3 py-1 rounded-full border border-[#00D2FF]/40">
             Realtime Sync
           </span>
         </div>
@@ -273,10 +273,11 @@ export const AdminTab: React.FC = () => {
             <input
               type="text"
               dir="rtl"
+              lang="ar"
               value={arabicSnippet}
               onChange={(e) => setArabicSnippet(e.target.value)}
               placeholder="Contoh: كَانَ زَيْدٌ عَالِمًا"
-              className="w-full font-serif text-xl px-4 py-2.5 rounded-2xl bg-[#FFFDF5] border-2 border-slate-200 text-[#0C122C] text-right font-black focus:bg-white focus:outline-hidden focus:border-[#00D2FF] placeholder:text-slate-400"
+              className="w-full font-arabic text-[15.5pt] leading-[1.8] px-4 py-2.5 rounded-2xl bg-[#FFFDF5] border-2 border-slate-200 text-[#0C122C] text-right focus:bg-white focus:outline-hidden focus:border-[#00D2FF] placeholder:text-slate-400 placeholder:font-sans placeholder:text-[12pt]"
             />
           </div>
 

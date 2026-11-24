@@ -24,6 +24,12 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import {
+  BilingualInlineText,
+  BilingualParagraphs,
+  StackedBilingualTitle,
+} from './BilingualText';
+import { isPredominantlyArabicLine } from '../utils/bilingualText';
 
 interface ExerciseTabProps {
   initialChapterId?: string | null;
@@ -487,9 +493,9 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
           {/* Result Header & Lock Summary */}
           <div className="bg-[#0C122C] rounded-[2.25rem] p-6 sm:p-8 text-white shadow-xl shadow-[#0C122C]/20 space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#00D2FF]">
+            <div className="flex flex-col items-center text-center gap-4">
+              <div className="space-y-2 w-full">
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[12pt] font-bold text-[#00D2FF]">
                   <span>{isShorof ? 'Pustaka Sharaf' : 'Pustaka Nahwu'}</span>
                   <span aria-hidden="true">·</span>
                   <span>{activeMeta.bookTitle}</span>
@@ -498,52 +504,53 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">Hal. {activeMeta.pdfPage}</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-black text-white leading-snug">
-                  {cleanTitle}
-                </h1>
-                <p className="font-serif text-xl sm:text-2xl text-[#FFD233] font-bold" dir="rtl">
-                  {activeMeta.titleArabic}
-                </p>
+                <StackedBilingualTitle
+                  titleIndo={cleanTitle}
+                  titleArabic={activeMeta.titleArabic}
+                  latinClassName="text-[16px] sm:text-[18px] font-bold text-white leading-[1.55] text-center"
+                  arabicClassName="arabic-text text-[#FFD233] font-bold w-full"
+                  containerClassName="space-y-2 w-full"
+                />
               </div>
 
-              <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#161F46] border border-white/15 text-xs font-bold text-slate-200 shrink-0 self-start lg:self-center">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#161F46] border border-white/15 text-xs font-bold text-slate-200 shrink-0">
                 <Lock className="w-4 h-4 text-[#FFD233] shrink-0" />
                 <span>Hasil Terkunci Permanen</span>
               </div>
             </div>
 
             {/* 4-Column Score Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 text-center">
               <div className="bg-[#161F46] rounded-2xl p-4">
-                <span className="text-xs font-bold text-slate-300 block">Skor Akhir</span>
-                <span className="text-2xl sm:text-3xl font-black text-[#FFD233] tabular-nums mt-1 block">
+                <span className="text-[12pt] font-bold text-slate-300 block">Skor Akhir</span>
+                <span className="text-xl sm:text-2xl font-bold text-[#FFD233] tabular-nums mt-1 block">
                   {activeLockedResult.score} / 100
                 </span>
               </div>
               <div className="bg-[#161F46] rounded-2xl p-4">
-                <span className="text-xs font-bold text-slate-300 block">Akurasi</span>
-                <span className="text-2xl sm:text-3xl font-black text-[#00D2FF] tabular-nums mt-1 block">
+                <span className="text-[12pt] font-bold text-slate-300 block">Akurasi</span>
+                <span className="text-xl sm:text-2xl font-bold text-[#00D2FF] tabular-nums mt-1 block">
                   {activeLockedResult.accuracy}%
                 </span>
               </div>
               <div className="bg-[#161F46] rounded-2xl p-4">
-                <span className="text-xs font-bold text-slate-300 block">Jawaban Benar</span>
-                <span className="text-2xl sm:text-3xl font-black text-white tabular-nums mt-1 block">
+                <span className="text-[12pt] font-bold text-slate-300 block">Jawaban Benar</span>
+                <span className="text-xl sm:text-2xl font-bold text-white tabular-nums mt-1 block">
                   {activeLockedResult.correctCount} / {activeLockedResult.totalQuestions}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-300 tabular-nums">
+                <span className="text-xs font-normal text-slate-300 tabular-nums">
                   Salah: {activeLockedResult.incorrectCount} soal
                 </span>
               </div>
               <div className="bg-[#161F46] rounded-2xl p-4">
-                <span className="text-xs font-bold text-slate-300 block">XP Diperoleh</span>
-                <span className="text-2xl sm:text-3xl font-black text-[#FF2D78] tabular-nums mt-1 block">
+                <span className="text-[12pt] font-bold text-slate-300 block">XP Diperoleh</span>
+                <span className="text-xl sm:text-2xl font-bold text-[#FF2D78] tabular-nums mt-1 block">
                   +{activeLockedResult.xpAwarded} XP
                 </span>
               </div>
             </div>
 
-            <div className="text-xs text-slate-300 font-medium pt-1 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[12pt] text-slate-300 font-normal pt-2 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-center leading-[1.55]">
               <span>
                 Evaluasi bab ini telah selesai dan tidak dapat diulang kembali.
               </span>
@@ -555,8 +562,8 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
           {/* Complete Question-by-Question Review */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-black text-[#0C122C]">
+            <div className="flex flex-col items-center justify-center gap-1 text-center">
+              <h2 className="text-[16px] font-bold text-[#0C122C] text-center">
                 Pembahasan Lengkap ({activeLockedResult.totalQuestions} Soal)
               </h2>
               <span className="text-xs font-bold text-slate-500 tabular-nums">
@@ -567,12 +574,12 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
             {questionsLoading ? (
               <div className="bg-white rounded-[2rem] p-12 text-center bubble-column-card flex flex-col items-center gap-3">
                 <Loader2 className="w-8 h-8 text-[#00D2FF] animate-spin" />
-                <p className="text-sm font-bold text-slate-600">Memuat pembahasan soal...</p>
+                <p className="text-[12pt] font-bold text-slate-600">Memuat pembahasan soal...</p>
               </div>
             ) : questionsError ? (
               <div className="bg-white rounded-[2rem] p-8 text-center bubble-column-card space-y-3">
                 <AlertCircle className="w-8 h-8 text-[#FF2D78] mx-auto" />
-                <p className="text-sm font-bold text-[#0C122C]">{questionsError}</p>
+                <p className="text-[12pt] font-bold text-[#0C122C]">{questionsError}</p>
               </div>
             ) : (
               <div className="space-y-5">
@@ -592,14 +599,14 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                       <div className="flex flex-col gap-3 pb-4 border-b border-slate-100">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-                            <span className="text-[#0C122C] font-black tabular-nums">
+                            <span className="text-[#0C122C] font-bold tabular-nums">
                               Soal {qIdx + 1}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>{QUESTION_TYPE_LABELS[q.type]}</span>
                             <span aria-hidden="true">·</span>
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-black ${tierMeta.badgeClass}`}
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold ${tierMeta.badgeClass}`}
                             >
                               <TierIcon className="w-3.5 h-3.5 shrink-0" />
                               <span>{tierMeta.stageLabel}</span>
@@ -607,21 +614,22 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                           </div>
 
                           {isCorrect ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E0F9FF] text-[#0369A1] text-xs font-black">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E0F9FF] text-[#0369A1] text-xs font-bold">
                               <CheckCircle2 className="w-4 h-4 shrink-0" />
                               <span>Benar (+5 XP)</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FFE5EE] text-[#BE123C] text-xs font-black">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FFE5EE] text-[#BE123C] text-xs font-bold">
                               <XCircle className="w-4 h-4 shrink-0" />
                               <span>Kurang Tepat (+1 XP)</span>
                             </span>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 font-medium">
+                        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12pt] text-slate-700 font-normal text-center">
                           <span>
-                            <strong className="text-[#0C122C]">Submateri:</strong> {q.subTopicTitle}
+                            <strong className="text-[#0C122C]">Submateri:</strong>{' '}
+                            <BilingualInlineText text={q.subTopicTitle} />
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>
@@ -632,19 +640,16 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
                       {/* Arabic Snippet */}
                       {q.arabicSnippet && (
-                        <div className="p-5 sm:p-6 rounded-2xl bg-[#FFFDF5] border border-amber-200/80 text-center">
-                          <div
-                            dir="rtl"
-                            className="font-serif text-2xl sm:text-3xl font-bold text-[#0C122C] leading-[2.3]"
-                          >
+                        <div className="p-5 sm:p-6 rounded-2xl bg-[#FFFDF5] border border-amber-200/80">
+                          <div dir="rtl" lang="ar" className="arabic-text font-bold text-[#0C122C]">
                             {q.arabicSnippet}
                           </div>
                         </div>
                       )}
 
                       {/* Prompt */}
-                      <p className="text-base font-bold text-[#0C122C] leading-relaxed">
-                        {q.question}
+                      <p className="text-[12pt] font-bold text-[#0C122C] leading-[1.6] text-center">
+                        <BilingualInlineText text={q.question} />
                       </p>
 
                       {/* Options Comparison */}
@@ -652,42 +657,50 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                         {q.options.map((opt, optIdx) => {
                           const isOptionCorrect = optIdx === q.correctAnswerIndex;
                           const isUserChoice = optIdx === userAnswer;
+                          const rtlOpt = isPredominantlyArabicLine(opt);
 
-                          let cardStyle = 'bg-slate-50/70 border border-slate-200/80 text-slate-700';
-                          let letterStyle = 'bg-white text-slate-600 border border-slate-200';
+                          let cardStyle = 'bg-slate-50/70 border border-slate-200/80 text-slate-800';
+                          let letterStyle = 'bg-white text-slate-700 border border-slate-200';
 
                           if (isOptionCorrect) {
                             cardStyle = 'bg-[#E0F9FF]/75 border border-[#00D2FF] text-[#0C122C] font-bold';
                             letterStyle = 'bg-[#00D2FF] text-[#0C122C] border border-[#00D2FF]';
                           } else if (isUserChoice && !isOptionCorrect) {
-                            cardStyle = 'bg-[#FFE5EE]/85 border border-[#FF2D78] text-[#9F1239] font-semibold';
+                            cardStyle = 'bg-[#FFE5EE]/85 border border-[#FF2D78] text-[#9F1239]';
                             letterStyle = 'bg-[#FF2D78] text-white border border-[#FF2D78]';
                           }
 
                           return (
                             <div
                               key={optIdx}
-                              className={`p-4 rounded-xl flex items-start justify-between gap-3 text-sm ${cardStyle}`}
+                              className={`p-4 rounded-xl flex items-start justify-between gap-3 text-[12pt] leading-[1.6] ${cardStyle}`}
                             >
-                              <div className="flex items-start gap-3 min-w-0">
+                              <div className="flex items-start gap-3 flex-1 min-w-0">
                                 <span
-                                  className={`w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 mt-0.5 ${letterStyle}`}
+                                  className={`w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${letterStyle}`}
                                 >
                                   {String.fromCharCode(65 + optIdx)}
                                 </span>
-                                <span dir="auto" className="leading-relaxed">
-                                  {opt}
+                                <span
+                                  dir={rtlOpt ? 'rtl' : 'ltr'}
+                                  className={
+                                    rtlOpt
+                                      ? 'arabic-text flex-1 min-w-0'
+                                      : 'text-[12pt] leading-[1.6] flex-1 min-w-0'
+                                  }
+                                >
+                                  {rtlOpt ? opt : <BilingualInlineText text={opt} />}
                                 </span>
                               </div>
 
                               {isOptionCorrect && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#0369A1] shrink-0 mt-0.5">
+                                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0369A1] shrink-0 mt-0.5">
                                   <Check className="w-4 h-4 stroke-[3]" />
                                   <span>Kunci</span>
                                 </span>
                               )}
                               {isUserChoice && !isOptionCorrect && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#BE123C] shrink-0 mt-0.5">
+                                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#BE123C] shrink-0 mt-0.5">
                                   <X className="w-4 h-4 stroke-[3]" />
                                   <span>Pilihan Anda</span>
                                 </span>
@@ -699,15 +712,15 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
                       {/* 7-Point Structured Explanation & Kitab Reference */}
                       <div className="p-5 rounded-2xl bg-[#FFFDF5] border border-slate-200/80 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-black uppercase tracking-wider text-slate-500">
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-center">
+                          <span className="text-[16px] font-bold text-[#0C122C] text-center">
                             Pembahasan Terstruktur 7 Unsur
                           </span>
                           {onOpenLibraryChapter && (
                             <button
                               type="button"
                               onClick={() => onOpenLibraryChapter(activeMeta.chapterId)}
-                              className="inline-flex items-center gap-1.5 text-xs font-black text-[#0284C7] hover:text-[#0C122C] underline decoration-sky-300 underline-offset-2 cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7] hover:text-[#0C122C] underline decoration-sky-300 underline-offset-2 cursor-pointer"
                             >
                               <BookOpen className="w-3.5 h-3.5" />
                               <span>Lihat Materi Bab di Pustaka Kitab</span>
@@ -716,21 +729,21 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                         </div>
 
                         {structuredExp ? (
-                          <div className="grid grid-cols-1 gap-2">
+                          <div className="grid grid-cols-1 gap-2.5">
                             {structuredExp.map((part) => (
                               <div
                                 key={part.num}
-                                className="p-3 rounded-xl bg-white border border-slate-200/70 flex items-start gap-2.5 text-xs sm:text-sm"
+                                className="p-3.5 rounded-xl bg-white border border-slate-200/70 flex items-start gap-2.5 text-[12pt] leading-[1.6]"
                               >
-                                <span className="w-5 h-5 rounded-md bg-[#0C122C] text-[#FFD233] text-[11px] font-black flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+                                <span className="w-6 h-6 rounded-md bg-[#0C122C] text-[#FFD233] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums mt-0.5">
                                   {part.num}
                                 </span>
-                                <div className="min-w-0 leading-relaxed">
-                                  <span className="font-black text-[#0C122C] mr-1.5">
+                                <div className="flex-1 min-w-0 leading-[1.6]">
+                                  <span className="font-bold text-[#0C122C] mr-1.5">
                                     {part.label}:
                                   </span>
-                                  <span dir="auto" className="text-slate-700 font-medium">
-                                    {part.body}
+                                  <span className="text-slate-800 font-normal">
+                                    <BilingualInlineText text={part.body} />
                                   </span>
                                 </div>
                               </div>
@@ -738,12 +751,12 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                           </div>
                         ) : (
                           <>
-                            <p className="text-sm text-[#0C122C] leading-[1.8] font-medium whitespace-pre-line">
-                              {q.explanation}
-                            </p>
-                            <div className="pt-2 border-t border-slate-200/70 flex items-center gap-2 text-xs font-bold text-slate-600">
+                            <BilingualParagraphs text={q.explanation} />
+                            <div className="pt-2 border-t border-slate-200/70 flex items-center gap-2 text-[12pt] font-normal text-slate-700">
                               <BookOpen className="w-4 h-4 text-[#FF2D78] shrink-0" />
-                              <span>Rujukan: {q.kitabReference}</span>
+                              <span>
+                                Rujukan: <BilingualInlineText text={q.kitabReference} />
+                              </span>
                             </div>
                           </>
                         )}
@@ -792,9 +805,9 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
         {/* Quiz Header Summary */}
         <div className="bg-[#0C122C] rounded-[2.25rem] p-6 sm:p-7 text-white shadow-xl shadow-[#0C122C]/20 space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#00D2FF]">
+          <div className="flex flex-col items-center text-center gap-4">
+            <div className="space-y-2 w-full">
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[12pt] font-bold text-[#00D2FF]">
                 <span>{isShorof ? 'Pustaka Sharaf' : 'Pustaka Nahwu'}</span>
                 <span aria-hidden="true">·</span>
                 <span>{activeMeta.bookTitle}</span>
@@ -803,22 +816,23 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">Hal. {activeMeta.pdfPage}</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white leading-snug">
-                {cleanTitle}
-              </h1>
-              <p className="font-serif text-xl text-[#FFD233] font-bold" dir="rtl">
-                {activeMeta.titleArabic}
-              </p>
+              <StackedBilingualTitle
+                titleIndo={cleanTitle}
+                titleArabic={activeMeta.titleArabic}
+                latinClassName="text-[16px] sm:text-[18px] font-bold text-white leading-[1.55] text-center"
+                arabicClassName="arabic-text text-[#FFD233] font-bold w-full"
+                containerClassName="space-y-2 w-full"
+              />
             </div>
 
-            <div className="bg-[#161F46] rounded-2xl px-4 py-3 shrink-0 space-y-1">
-              <span className="text-[11px] font-bold text-slate-300 block">
+            <div className="bg-[#161F46] rounded-2xl px-5 py-3 shrink-0 space-y-1 text-center">
+              <span className="text-xs font-bold text-slate-300 block">
                 Progres Pengerjaan
               </span>
-              <span className="text-lg font-black text-white tabular-nums block">
+              <span className="text-[16px] font-bold text-white tabular-nums block">
                 {answeredCount} / {questions.length || activeMeta.questionCount} Terjawab
               </span>
-              <span className="text-[11px] text-[#FFD233] font-semibold block">
+              <span className="text-xs text-[#FFD233] font-normal block">
                 Draf tersimpan otomatis
               </span>
             </div>
@@ -835,20 +849,20 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
         {questionsLoading ? (
           <div className="bg-white rounded-[2rem] p-14 text-center bubble-column-card flex flex-col items-center gap-3">
             <Loader2 className="w-9 h-9 text-[#FF2D78] animate-spin" />
-            <p className="text-sm font-bold text-[#0C122C]">
+            <p className="text-[12pt] font-bold text-[#0C122C]">
               Menyiapkan soal evaluasi BAB {activeMeta.babNumber}...
             </p>
           </div>
         ) : questionsError || !currentQ ? (
           <div className="bg-white rounded-[2rem] p-10 text-center bubble-column-card space-y-4">
             <AlertCircle className="w-10 h-10 text-[#FF2D78] mx-auto" />
-            <p className="text-sm font-bold text-[#0C122C]">
+            <p className="text-[12pt] font-bold text-[#0C122C]">
               {questionsError || 'Soal tidak ditemukan.'}
             </p>
             <button
               type="button"
               onClick={() => openChapterQuiz(activeMeta.chapterId)}
-              className="px-5 py-2.5 rounded-xl bg-[#0C122C] text-[#FFD233] text-xs font-black cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#0C122C] text-[#FFD233] text-xs font-bold cursor-pointer"
             >
               Muat Ulang Soal
             </button>
@@ -864,29 +878,27 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                 const TierIcon = tierMeta.icon;
                 return (
                   <div className="flex flex-col gap-3 pb-4 border-b border-slate-100">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
-                        <span className="text-[#0C122C] font-black tabular-nums">
-                          Soal {currentQuestionIndex + 1} dari {questions.length}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{QUESTION_TYPE_LABELS[currentQ.type]}</span>
-                        <span aria-hidden="true">·</span>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-black ${tierMeta.badgeClass}`}
-                        >
-                          <TierIcon className="w-3.5 h-3.5 shrink-0" />
-                          <span>{tierMeta.stageLabel}</span>
-                        </span>
-                      </div>
-                      <span className="text-xs font-bold text-slate-500">
-                        {currentQ.kitabReference}
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-600 text-center">
+                      <span className="text-[#0C122C] font-bold tabular-nums">
+                        Soal {currentQuestionIndex + 1} dari {questions.length}
                       </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{QUESTION_TYPE_LABELS[currentQ.type]}</span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold ${tierMeta.badgeClass}`}
+                      >
+                        <TierIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{tierMeta.stageLabel}</span>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-slate-600">{currentQ.kitabReference}</span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 font-medium bg-[#FFFDF5] border border-slate-200/70 rounded-xl px-3.5 py-2">
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12pt] text-slate-700 font-normal bg-[#FFFDF5] border border-slate-200/70 rounded-xl px-4 py-2.5 text-center leading-[1.55]">
                       <span>
-                        <strong className="text-[#0C122C]">Submateri:</strong> {currentQ.subTopicTitle}
+                        <strong className="text-[#0C122C]">Submateri:</strong>{' '}
+                        <BilingualInlineText text={currentQ.subTopicTitle} />
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -899,25 +911,23 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
               {/* Arabic Snippet */}
               {currentQ.arabicSnippet && (
-                <div className="p-6 sm:p-8 rounded-2xl bg-[#FFFDF5] border border-amber-200/80 text-center">
-                  <div
-                    dir="rtl"
-                    className="font-serif text-2xl sm:text-3xl font-bold text-[#0C122C] leading-[2.35]"
-                  >
+                <div className="p-6 sm:p-8 rounded-2xl bg-[#FFFDF5] border border-amber-200/80">
+                  <div dir="rtl" lang="ar" className="arabic-text font-bold text-[#0C122C]">
                     {currentQ.arabicSnippet}
                   </div>
                 </div>
               )}
 
               {/* Question Text */}
-              <h2 className="text-base sm:text-lg font-extrabold text-[#0C122C] leading-relaxed">
-                {currentQ.question}
+              <h2 className="text-[16px] font-bold text-[#0C122C] leading-[1.6] text-center">
+                <BilingualInlineText text={currentQ.question} />
               </h2>
 
               {/* Options A-D */}
               <div className="space-y-3">
                 {currentQ.options.map((opt, optIdx) => {
                   const isSelected = answers[currentQuestionIndex] === optIdx;
+                  const rtlOpt = isPredominantlyArabicLine(opt);
                   return (
                     <button
                       key={optIdx}
@@ -926,12 +936,12 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                       className={`w-full text-left p-4 rounded-2xl transition-all flex items-start justify-between gap-3 cursor-pointer min-h-[54px] ${
                         isSelected
                           ? 'bg-[#FFF9D2] border-2 border-[#0C122C] text-[#0C122C] font-bold shadow-xs'
-                          : 'bg-white border border-slate-200 hover:border-[#00D2FF] hover:bg-[#E0F9FF]/30 text-[#0C122C] font-medium'
+                          : 'bg-white border border-slate-200 hover:border-[#00D2FF] hover:bg-[#E0F9FF]/30 text-[#0C122C] font-normal'
                       }`}
                     >
-                      <div className="flex items-start gap-3.5 min-w-0">
+                      <div className="flex items-start gap-3.5 flex-1 min-w-0">
                         <span
-                          className={`w-8 h-8 rounded-xl text-xs font-black flex items-center justify-center shrink-0 mt-0.5 ${
+                          className={`w-8 h-8 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
                             isSelected
                               ? 'bg-[#0C122C] text-[#FFD233]'
                               : 'bg-slate-100 text-slate-700'
@@ -939,8 +949,15 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                         >
                           {String.fromCharCode(65 + optIdx)}
                         </span>
-                        <span dir="auto" className="text-sm sm:text-[15px] leading-relaxed pt-0.5">
-                          {opt}
+                        <span
+                          dir={rtlOpt ? 'rtl' : 'ltr'}
+                          className={
+                            rtlOpt
+                              ? 'arabic-text flex-1 min-w-0 pt-0.5'
+                              : 'text-[12pt] leading-[1.6] pt-0.5 flex-1 min-w-0'
+                          }
+                        >
+                          {rtlOpt ? opt : <BilingualInlineText text={opt} />}
                         </span>
                       </div>
                     </button>
@@ -950,7 +967,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
               {/* Submit Error Inline Banner */}
               {submitError && (
-                <div className="p-4 rounded-2xl bg-[#FFE5EE] text-[#9F1239] text-xs sm:text-sm font-bold flex items-start gap-2.5">
+                <div className="p-4 rounded-2xl bg-[#FFE5EE] text-[#9F1239] text-[12pt] font-bold flex items-start gap-2.5">
                   <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
                   <span>{submitError}</span>
                 </div>
@@ -963,7 +980,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                     type="button"
                     disabled={currentQuestionIndex === 0}
                     onClick={() => handleJumpQuestion(currentQuestionIndex - 1)}
-                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-[#FFF9D2] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-black text-[#0C122C] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-[#FFF9D2] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#0C122C] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Sebelumnya</span>
@@ -972,7 +989,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                     type="button"
                     disabled={currentQuestionIndex >= questions.length - 1}
                     onClick={() => handleJumpQuestion(currentQuestionIndex + 1)}
-                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-[#E0F9FF] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-black text-[#0C122C] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-[#E0F9FF] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#0C122C] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                   >
                     <span>Berikutnya</span>
                     <ChevronRight className="w-4 h-4" />
@@ -984,7 +1001,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                     type="button"
                     disabled={!allAnswered || submitting}
                     onClick={handleFinalizeResult}
-                    className="px-6 py-3 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-black text-sm shadow-md shadow-[#FF2D78]/20 disabled:shadow-none transition-all inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="px-6 py-3 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-[#FF2D78]/20 disabled:shadow-none transition-all inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     {submitting ? (
                       <>
@@ -999,7 +1016,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                     )}
                   </button>
                   {!allAnswered && (
-                    <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                    <span className="text-xs font-bold text-slate-500 tabular-nums">
                       Jawab semua {questions.length} soal ({questions.length - answeredCount} lagi) untuk melihat hasil
                     </span>
                   )}
@@ -1009,10 +1026,12 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
             {/* Side Question Navigator Panel */}
             <aside className="lg:col-span-4 bg-white rounded-[2.25rem] bubble-column-card p-6 space-y-5 lg:sticky lg:top-24">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-black text-[#0C122C]">Navigasi Nomor Soal</h3>
-                <span className="text-xs font-black text-[#0284C7] tabular-nums">
-                  {answeredCount} / {questions.length}
+              <div className="text-center space-y-1">
+                <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
+                  Navigasi Nomor Soal
+                </h3>
+                <span className="text-xs font-bold text-[#0284C7] tabular-nums block">
+                  {answeredCount} / {questions.length} Terjawab
                 </span>
               </div>
 
@@ -1102,7 +1121,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
   }
 
   // =========================================================================
-  // VIEW 1: DIRECTORY OF 115 BABs (SHARAF BAB 1-56 & NAHWU BAB 1-59)
+  // VIEW 1: DIRECTORY OF 108 KAIDAH BABs (SHARAF BAB & NAHWU BAB)
   // =========================================================================
   const renderBabCard = (meta: BabQuizMeta) => {
     const { status, answeredCount, result } = getBabStatus(meta);
@@ -1118,13 +1137,13 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
         key={meta.chapterId}
         type="button"
         onClick={() => openChapterQuiz(meta.chapterId)}
-        className="w-full text-left bg-white rounded-[1.75rem] bubble-column-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all cursor-pointer group"
+        className="w-full text-center bg-white rounded-[1.75rem] bubble-column-card p-5 sm:p-6 flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all cursor-pointer group"
       >
-        <div className="space-y-2.5">
-          {/* Unboxed Metadata + Status Label */}
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-3 w-full">
+          {/* Stacked Metadata + Status Label (clean on both mobile & laptop/desktop without crowding) */}
+          <div className="flex flex-col items-center justify-center gap-2">
             <span
-              className={`text-xs font-black tabular-nums ${
+              className={`text-xs font-bold tabular-nums ${
                 isShorof ? 'text-[#D81B60]' : 'text-[#0284C7]'
               }`}
             >
@@ -1132,36 +1151,37 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
             </span>
 
             {status === 'SELESAI' && result ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E0F9FF] text-[#0369A1] text-[11px] font-black tabular-nums shrink-0 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#E0F9FF] text-[#0369A1] text-xs font-bold tabular-nums whitespace-nowrap">
                 <Lock className="w-3 h-3 shrink-0" />
                 <span>SELESAI · {result.score}</span>
               </span>
             ) : status === 'SEDANG DIKERJAKAN' ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFF9D2] text-[#92400E] text-[11px] font-black tabular-nums shrink-0 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#FFF9D2] text-[#92400E] text-xs font-bold tabular-nums whitespace-nowrap">
                 <Clock className="w-3 h-3 shrink-0" />
                 <span>DIKERJAKAN · {answeredCount}/{meta.questionCount}</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold shrink-0 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold whitespace-nowrap">
                 <Circle className="w-3 h-3 shrink-0" />
                 <span>BELUM</span>
               </span>
             )}
           </div>
 
-          {/* Indonesian & Arabic Title */}
-          <div className="space-y-1">
-            <h3 className="text-sm sm:text-[15px] font-black text-[#0C122C] leading-snug group-hover:text-[#FF2D78] transition-colors line-clamp-2">
-              {cleanTitle}
-            </h3>
-            <p className="font-serif text-base font-bold text-slate-600 truncate" dir="rtl">
-              {meta.titleArabic}
-            </p>
+          {/* Indonesian & Arabic Titles strictly separated onto distinct lines */}
+          <div className="pt-1 border-t border-slate-100">
+            <StackedBilingualTitle
+              titleIndo={cleanTitle}
+              titleArabic={meta.titleArabic}
+              latinClassName="text-[16px] font-bold text-[#0C122C] leading-[1.55] text-center group-hover:text-[#FF2D78] transition-colors"
+              arabicClassName="arabic-text font-bold text-slate-700 w-full"
+              containerClassName="space-y-1.5 w-full"
+            />
           </div>
         </div>
 
         {/* Footer Action */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-black">
+        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-bold w-full">
           <span
             className={
               status === 'SELESAI'
@@ -1185,25 +1205,23 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Top Hero Banner */}
+      {/* Top Hero Banner — Centered across Mobile & Desktop */}
       <div className="bg-[#0C122C] rounded-[2.25rem] p-6 sm:p-8 text-white shadow-xl shadow-[#0C122C]/20 relative overflow-hidden">
         <div className="absolute -top-12 -right-12 w-56 h-56 rounded-full bg-[#FFD233]/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-[#FF2D78]/15 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2 max-w-2xl">
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#FFD233]">
-                <Award className="w-4 h-4" />
-                <span>Evaluasi Berjenjang {summaryStats.totalBabs} Bab Kaidah · Kurikulum v2</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Latihan &amp; Kuis <span className="text-[#FFD233]">{summaryStats.totalBabs} Bab Kaidah</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
-                Menyajikan <strong className="text-white">{summaryStats.sharafTotal} Bab Sharaf</strong> (Al-Amtsilah At-Tashrifiyyah) dan <strong className="text-white">{summaryStats.nahwuTotal} Bab Nahwu</strong> (Mutammimah Al-Ajurrumiyah) masing-masing 15 soal berjenjang dari Mudah hingga Lanjut (1.620 soal). Adapun 7 bab pengantar/indeks kitab tersedia untuk dipelajari langsung di Pustaka Kitab tanpa kuis.
-              </p>
+          <div className="flex flex-col items-center text-center gap-3 max-w-3xl mx-auto">
+            <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FFD233]">
+              <Award className="w-4 h-4 shrink-0" />
+              <span>Evaluasi Berjenjang {summaryStats.totalBabs} Bab Kaidah · Kurikulum v2</span>
             </div>
+            <h1 className="text-[16px] sm:text-[18px] font-bold tracking-tight text-white text-center leading-[1.5]">
+              Latihan &amp; Kuis <span className="text-[#FFD233]">{summaryStats.totalBabs} Bab Kaidah</span>
+            </h1>
+            <p className="text-[12pt] text-slate-200 font-normal leading-[1.6] text-center">
+              Menyajikan <strong className="text-white">{summaryStats.sharafTotal} Bab Sharaf</strong> (Al-Amtsilah At-Tashrifiyyah) dan <strong className="text-white">{summaryStats.nahwuTotal} Bab Nahwu</strong> (Mutammimah Al-Ajurrumiyah) masing-masing 15 soal berjenjang dari Mudah hingga Lanjut (1.620 soal). Adapun 7 bab pengantar/indeks kitab tersedia untuk dipelajari langsung di Pustaka Kitab tanpa kuis.
+            </p>
 
             {quizResultsLoading && (
               <div className="inline-flex items-center gap-2 text-xs font-bold text-[#00D2FF]">
@@ -1214,28 +1232,28 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
           </div>
 
           {/* 4-Column KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 text-center">
             <div className="bg-[#161F46] rounded-2xl p-4">
-              <span className="text-xs font-bold text-slate-300 block">Total Kemajuan</span>
-              <span className="text-xl sm:text-2xl font-black text-white tabular-nums mt-1 block">
+              <span className="text-[12pt] font-bold text-slate-300 block">Total Kemajuan</span>
+              <span className="text-lg sm:text-xl font-bold text-white tabular-nums mt-1 block">
                 {summaryStats.totalCompleted} / {summaryStats.totalBabs} Bab
               </span>
             </div>
             <div className="bg-[#161F46] rounded-2xl p-4">
-              <span className="text-xs font-bold text-slate-300 block">Pustaka Sharaf</span>
-              <span className="text-xl sm:text-2xl font-black text-[#FF2D78] tabular-nums mt-1 block">
+              <span className="text-[12pt] font-bold text-slate-300 block">Pustaka Sharaf</span>
+              <span className="text-lg sm:text-xl font-bold text-[#FF2D78] tabular-nums mt-1 block">
                 {summaryStats.sharafCompleted} / {summaryStats.sharafTotal} Bab
               </span>
             </div>
             <div className="bg-[#161F46] rounded-2xl p-4">
-              <span className="text-xs font-bold text-slate-300 block">Pustaka Nahwu</span>
-              <span className="text-xl sm:text-2xl font-black text-[#00D2FF] tabular-nums mt-1 block">
+              <span className="text-[12pt] font-bold text-slate-300 block">Pustaka Nahwu</span>
+              <span className="text-lg sm:text-xl font-bold text-[#00D2FF] tabular-nums mt-1 block">
                 {summaryStats.nahwuCompleted} / {summaryStats.nahwuTotal} Bab
               </span>
             </div>
             <div className="bg-[#161F46] rounded-2xl p-4">
-              <span className="text-xs font-bold text-slate-300 block">Total XP Santri</span>
-              <span className="text-xl sm:text-2xl font-black text-[#FFD233] tabular-nums mt-1 block">
+              <span className="text-[12pt] font-bold text-slate-300 block">Total XP Santri</span>
+              <span className="text-lg sm:text-xl font-bold text-[#FFD233] tabular-nums mt-1 block">
                 {userProfile?.xp ?? 0} XP
               </span>
             </div>
@@ -1247,7 +1265,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
       <div className="bg-white rounded-[2rem] bubble-column-card p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Book Segmented Control */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
             {[
               { id: 'all', label: `Semua Kitab (${summaryStats.totalBabs})` },
               { id: 'al-amtsilah-at-tashrifiyyah', label: `Sharaf · Amtsilah (${summaryStats.sharafTotal})` },
@@ -1259,7 +1277,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setBookFilter(tab.id as BookFilter)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#0C122C] text-[#FFD233] shadow-xs'
                       : 'text-slate-600 hover:text-[#0C122C]'
@@ -1295,8 +1313,8 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
         </div>
 
         {/* Status Filter */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-          <span className="text-xs font-black text-slate-500 uppercase tracking-wider mr-1">
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-2 border-t border-slate-100">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">
             Status:
           </span>
           {[
@@ -1328,10 +1346,10 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
       {sections.sharaf.count === 0 && sections.nahwu.count === 0 && (
         <div className="bg-white rounded-[2rem] bubble-column-card p-12 text-center space-y-3">
           <Search className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="text-base font-black text-[#0C122C]">
+          <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
             Tidak Ada Bab yang Sesuai Filter
           </h3>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium">
+          <p className="text-[12pt] text-slate-600 font-normal leading-[1.6] text-center">
             Coba ubah kata kunci pencarian atau pilih filter status/kitab lain.
           </p>
           <button
@@ -1341,7 +1359,7 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
               setStatusFilter('all');
               setSearchQuery('');
             }}
-            className="px-4 py-2 rounded-xl bg-[#0C122C] text-[#FFD233] text-xs font-black cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0C122C] text-[#FFD233] text-xs font-bold cursor-pointer"
           >
             Reset Filter
           </button>
@@ -1352,34 +1370,35 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
       {(bookFilter === 'all' || bookFilter === 'al-amtsilah-at-tashrifiyyah') &&
         sections.sharaf.count > 0 && (
           <section className="space-y-6">
-            <div className="bg-white rounded-[2rem] bubble-column-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#D81B60]">
+            <div className="bg-white rounded-[2rem] bubble-column-card p-5 sm:p-6 flex flex-col items-center text-center gap-3">
+              <div className="w-full space-y-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#D81B60] block text-center">
                   Bagian Pertama — Pustaka Sharaf
                 </span>
-                <h2 className="text-xl font-black text-[#0C122C] mt-0.5">
-                  Kitab Al-Amtsilah At-Tashrifiyyah ({summaryStats.sharafTotal} Bab Kaidah)
-                </h2>
-                <p className="font-serif text-lg font-bold text-slate-500 mt-0.5" dir="rtl">
-                  الأَمْثِلَةُ التَّصْرِيفِيَّةُ
-                </p>
+                <StackedBilingualTitle
+                  titleIndo={`Kitab Al-Amtsilah At-Tashrifiyyah (${summaryStats.sharafTotal} Bab Kaidah)`}
+                  titleArabic="الأَمْثِلَةُ التَّصْرِيفِيَّةُ"
+                  latinClassName="text-[16px] font-bold text-[#0C122C] text-center leading-[1.55]"
+                  arabicClassName="arabic-text font-bold text-slate-600 w-full"
+                  containerClassName="space-y-1.5 w-full"
+                />
               </div>
-              <div className="text-xs font-black text-[#0C122C] bg-[#FFE5EE] px-4 py-2 rounded-xl tabular-nums shrink-0 self-start sm:self-center">
+              <div className="text-xs font-bold text-[#0C122C] bg-[#FFE5EE] px-4 py-2 rounded-xl tabular-nums shrink-0">
                 {summaryStats.sharafCompleted} / {summaryStats.sharafTotal} Bab Selesai
               </div>
             </div>
 
             {sections.sharaf.groups.map((grp) => (
               <div key={`sharaf-${grp.groupTitle}`} className="space-y-3">
-                <div className="flex items-center justify-between px-1">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1 px-1 text-center">
+                  <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
                     {grp.groupTitle}
                   </h3>
-                  <span className="text-xs font-bold text-slate-400 tabular-nums">
+                  <span className="text-xs font-bold text-slate-500 tabular-nums">
                     {grp.items.length} Bab
                   </span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {grp.items.map(renderBabCard)}
                 </div>
               </div>
@@ -1391,34 +1410,35 @@ export const ExerciseTab: React.FC<ExerciseTabProps> = ({
       {(bookFilter === 'all' || bookFilter === 'mutammimah-al-jurumiyyah') &&
         sections.nahwu.count > 0 && (
           <section className="space-y-6 pt-2">
-            <div className="bg-white rounded-[2rem] bubble-column-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#0284C7]">
+            <div className="bg-white rounded-[2rem] bubble-column-card p-5 sm:p-6 flex flex-col items-center text-center gap-3">
+              <div className="w-full space-y-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#0284C7] block text-center">
                   Bagian Kedua — Pustaka Nahwu
                 </span>
-                <h2 className="text-xl font-black text-[#0C122C] mt-0.5">
-                  Kitab Mutammimah Al-Ajurrumiyah ({summaryStats.nahwuTotal} Bab Kaidah)
-                </h2>
-                <p className="font-serif text-lg font-bold text-slate-500 mt-0.5" dir="rtl">
-                  مُتَمِّمَةُ الْآجُرُّومِيَّةِ فِي عِلْمِ الْعَرَبِيَّةِ
-                </p>
+                <StackedBilingualTitle
+                  titleIndo={`Kitab Mutammimah Al-Ajurrumiyah (${summaryStats.nahwuTotal} Bab Kaidah)`}
+                  titleArabic="مُتَمِّمَةُ الْآجُرُّومِيَّةِ فِي عِلْمِ الْعَرَبِيَّةِ"
+                  latinClassName="text-[16px] font-bold text-[#0C122C] text-center leading-[1.55]"
+                  arabicClassName="arabic-text font-bold text-slate-600 w-full"
+                  containerClassName="space-y-1.5 w-full"
+                />
               </div>
-              <div className="text-xs font-black text-[#0C122C] bg-[#E0F9FF] px-4 py-2 rounded-xl tabular-nums shrink-0 self-start sm:self-center">
+              <div className="text-xs font-bold text-[#0C122C] bg-[#E0F9FF] px-4 py-2 rounded-xl tabular-nums shrink-0">
                 {summaryStats.nahwuCompleted} / {summaryStats.nahwuTotal} Bab Selesai
               </div>
             </div>
 
             {sections.nahwu.groups.map((grp) => (
               <div key={`nahwu-${grp.groupTitle}`} className="space-y-3">
-                <div className="flex items-center justify-between px-1">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-1 px-1 text-center">
+                  <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
                     {grp.groupTitle}
                   </h3>
-                  <span className="text-xs font-bold text-slate-400 tabular-nums">
+                  <span className="text-xs font-bold text-slate-500 tabular-nums">
                     {grp.items.length} Bab
                   </span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {grp.items.map(renderBabCard)}
                 </div>
               </div>

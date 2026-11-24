@@ -6,6 +6,11 @@ import { loadChapterLesson } from '../data/lessons/lessonCatalog';
 import { NON_KAIDAH_CHAPTER_IDS } from '../data/quizzes/quizCatalog';
 import { ChapterLessonAccordion } from './ChapterLessonAccordion';
 import {
+  BilingualInlineText,
+  BilingualParagraphs,
+  StackedBilingualTitle,
+} from './BilingualText';
+import {
   Award,
   BookOpen,
   Search,
@@ -210,11 +215,11 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
   const getFontSizeClass = () => {
     switch (arabicFontSize) {
       case 'sm':
-        return 'text-xl sm:text-2xl leading-[2.45] sm:leading-[2.55]';
+        return 'font-arabic text-[14.5pt] leading-[1.85]';
       case 'lg':
-        return 'text-3xl sm:text-[2.25rem] leading-[2.45] sm:leading-[2.6]';
+        return 'font-arabic text-[17.5pt] leading-[1.9]';
       default:
-        return 'text-2xl sm:text-[1.85rem] leading-[2.45] sm:leading-[2.6]';
+        return 'font-arabic text-[15.5pt] leading-[1.85]';
     }
   };
 
@@ -426,15 +431,15 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
         <div className="absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-[#FF2D78]/15 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#00D2FF]">
-              <BookMarked className="w-4 h-4" />
+          <div className="space-y-2 max-w-2xl mx-auto lg:mx-0 text-center flex-1">
+            <div className="flex items-center justify-center gap-2 text-[12pt] font-bold uppercase tracking-wider text-[#00D2FF]">
+              <BookMarked className="w-4 h-4 shrink-0" />
               <span>Dua Kitab Rujukan Resmi SmartKib</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-[16px] sm:text-[18px] font-bold tracking-tight text-white text-center leading-[1.5]">
               Pustaka Kitab <span className="text-[#FFD233]">Shorof &amp; Nahwu</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
+            <p className="text-[12pt] text-slate-200 font-normal leading-[1.6] text-center">
               Pilih bab dari navigasi sidebar untuk langsung membuka halaman kitab PDF asli beserta
               teks Arab berharakat, terjemahan, dan syarah kaidahnya.
             </p>
@@ -450,7 +455,7 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                   key={book.id}
                   type="button"
                   onClick={() => handleSelectBookCategory(book)}
-                  className={`text-left px-4 py-3.5 rounded-2xl transition-all cursor-pointer flex items-center gap-3 ${
+                  className={`text-center px-4 py-3.5 rounded-2xl transition-all cursor-pointer flex items-center justify-center gap-3 ${
                     isSelected
                       ? bookIsShorof
                         ? 'bg-[#FF2D78] text-white shadow-lg shadow-[#FF2D78]/25'
@@ -471,9 +476,9 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                   >
                     <BookOpen className="w-5 h-5" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 text-center">
                     <span
-                      className={`text-[10px] font-black uppercase tracking-wider block ${
+                      className={`text-xs font-bold uppercase tracking-wider block ${
                         isSelected
                           ? bookIsShorof
                             ? 'text-pink-100'
@@ -485,7 +490,7 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                     >
                       {bookIsShorof ? 'Shorof' : 'Nahwu'} • {book.chapters.length} Bab
                     </span>
-                    <span className="text-sm font-black block truncate">{book.title}</span>
+                    <span className="text-[16px] font-bold block">{book.title}</span>
                   </div>
                 </button>
               );
@@ -494,14 +499,14 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
         </div>
       </div>
 
-      {/* Mobile Sidebar Drawer */}
+      {/* Mobile Sidebar Drawer (Preserved 100% Untouched via sidebar-preserve) */}
       {isMobileSidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-[#0C122C]/60 backdrop-blur-xs"
             onClick={() => setIsMobileSidebarOpen(false)}
           />
-          <aside className="relative z-10 w-[86%] max-w-sm bg-white h-full min-h-0 shadow-2xl flex flex-col overflow-hidden">
+          <aside className="sidebar-preserve relative z-10 w-[86%] max-w-sm bg-white h-full min-h-0 shadow-2xl flex flex-col overflow-hidden">
             {renderSidebarContent(true)}
           </aside>
         </div>
@@ -509,9 +514,9 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
 
       {/* Main Split Workspace: Left Responsive Sidebar + Right Kitab Reader */}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {/* Desktop Collapsible Sidebar */}
+        {/* Desktop Collapsible Sidebar (Preserved 100% Untouched via sidebar-preserve) */}
         {isDesktopSidebarOpen && (
-          <aside className="hidden lg:flex lg:flex-col w-84 xl:w-92 shrink-0 bg-white rounded-[2rem] bubble-column-card sticky top-24 h-[calc(100vh-7rem)] min-h-0 overflow-hidden">
+          <aside className="sidebar-preserve hidden lg:flex lg:flex-col w-84 xl:w-92 shrink-0 bg-white rounded-[2rem] bubble-column-card sticky top-24 h-[calc(100vh-7rem)] min-h-0 overflow-hidden">
             {renderSidebarContent(false)}
           </aside>
         )}
@@ -603,20 +608,21 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                 </div>
               </div>
 
-              {/* Chapter Title & View / Audio Controls */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-[#0C122C] leading-snug">
-                    {selectedChapter.titleIndo}
-                  </h2>
-                  <p className="font-serif text-xl sm:text-2xl font-bold text-[#0C122C]/85 mt-1" dir="rtl">
-                    {selectedChapter.titleArabic}
-                  </p>
+              {/* Chapter Title (Latin & Arabic strictly separated onto distinct lines) & View / Audio Controls */}
+              <div className="flex flex-col gap-4">
+                <div className="w-full space-y-2 text-center pt-1">
+                  <StackedBilingualTitle
+                    titleIndo={selectedChapter.titleIndo}
+                    titleArabic={selectedChapter.titleArabic}
+                    latinClassName="text-[16px] font-bold text-[#0C122C] text-center leading-[1.55]"
+                    arabicClassName="arabic-text font-bold text-[#0C122C]/90 w-full"
+                    containerClassName="space-y-2 w-full"
+                  />
                 </div>
 
                 {/* View Mode & Arabic Controls */}
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <div className="flex items-center bg-white rounded-xl p-1 shadow-2xs text-xs font-black">
+                <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+                  <div className="flex items-center bg-white rounded-xl p-1 shadow-2xs text-xs font-bold">
                     {[
                       { id: 'combined', label: 'PDF + Matan' },
                       { id: 'pdf', label: 'Hanya PDF' },
@@ -687,8 +693,8 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
             {(viewMode === 'combined' || viewMode === 'pdf') && (
               <div className="p-5 sm:p-7 bg-slate-50/70 border-b border-slate-200/70 space-y-4">
                 {/* PDF Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl shadow-2xs">
-                  <div className="flex items-center gap-2.5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-2xl shadow-2xs">
+                  <div className="flex items-center justify-center md:justify-start gap-2.5 text-center">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                         isShorof ? 'bg-[#FFE5EE] text-[#D81B60]' : 'bg-[#E0F9FF] text-[#0284C7]'
@@ -696,11 +702,11 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                     >
                       <FileText className="w-4 h-4" />
                     </div>
-                    <div>
-                      <span className="text-xs font-black text-[#0C122C] block">
+                    <div className="text-center">
+                      <span className="text-[16px] font-bold text-[#0C122C] block leading-[1.4]">
                         {isUsingDriveSource ? 'Halaman Kitab PDF (Google Drive)' : 'Halaman Kitab PDF Resmi'}
                       </span>
-                      <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                      <span className="text-xs font-semibold text-slate-600 tabular-nums block mt-0.5">
                         Halaman {activePdfPage} dari {effectiveTotalPages} • Rujukan Bab: Hal.{' '}
                         {selectedChapter.pdfPage}
                         {selectedChapter.pdfEndPage &&
@@ -776,12 +782,12 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                     onSubmit={handleSaveDriveLink}
                     className="bg-white rounded-2xl p-4 shadow-sm space-y-3"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h4 className="text-xs font-black text-[#0C122C]">
+                    <div className="flex flex-col items-center justify-between gap-2 text-center">
+                      <div className="text-center">
+                        <h4 className="text-[16px] font-bold text-[#0C122C] text-center">
                           Sumber PDF Google Drive — {selectedBook.title}
                         </h4>
-                        <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                        <p className="text-[12pt] text-slate-600 font-normal mt-1 leading-[1.55] text-center">
                           Tempel link Google Drive kitab (pastikan akses file sudah diatur &ldquo;Siapa saja yang memiliki link&rdquo;) agar setiap bab tetap bisa melompat ke halamannya langsung di dalam kolom ini.
                         </p>
                       </div>
@@ -927,18 +933,19 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
               <>
                 {/* Matan Arabic Display - Generous line-height & padding */}
                 <div className="p-6 sm:p-10 lg:p-12 bg-[#FFFDF5] border-b border-amber-200/60">
-                  <div className="flex items-center justify-between gap-2 mb-5">
-                    <span className="text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <div className="text-center mb-5 space-y-1">
+                    <h4 className="text-[16px] font-bold text-[#0C122C] text-center">
                       Matan Arab Berharakat
-                    </span>
-                    <span className="text-xs font-bold text-slate-400">
+                    </h4>
+                    <span className="text-[12pt] font-normal text-slate-600 block text-center">
                       {selectedBook.title}
                     </span>
                   </div>
 
                   <div
                     dir="rtl"
-                    className={`font-serif ${getFontSizeClass()} font-bold text-[#0C122C] text-right selection:bg-[#FFD233] whitespace-pre-line`}
+                    lang="ar"
+                    className={`${getFontSizeClass()} font-normal text-[#0C122C] text-right selection:bg-[#FFD233] whitespace-pre-line [unicode-bidi:plaintext]`}
                   >
                     {selectedChapter.contentArabic}
                   </div>
@@ -948,38 +955,48 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                 <div className="p-6 sm:p-10 space-y-8">
                   {/* Translation */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <h4 className="text-[16px] font-bold text-[#0C122C] text-center">
                       Terjemah Bahasa Indonesia
                     </h4>
-                    <div className="p-6 sm:p-8 rounded-[1.75rem] bg-[#FFFDF5] text-[15px] sm:text-base text-[#0C122C] leading-[1.95] font-medium shadow-2xs whitespace-pre-line">
-                      {selectedChapter.translation}
+                    <div className="p-6 sm:p-8 rounded-[1.75rem] bg-[#FFFDF5] text-[12pt] text-[#0C122C] leading-[1.6] font-normal shadow-2xs">
+                      <BilingualParagraphs
+                        text={selectedChapter.translation}
+                        latinClassName="text-[12pt] text-[#0C122C] leading-[1.6] font-normal"
+                        arabicClassName="arabic-text text-[#0C122C] font-normal"
+                      />
                     </div>
                   </div>
 
                   {/* Detailed Explanation */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <h4 className="text-[16px] font-bold text-[#0C122C] text-center">
                       Uraian &amp; Syarah Kaidah
                     </h4>
-                    <p className="text-sm sm:text-[15px] text-slate-700 leading-[1.9] font-normal px-1">
-                      {selectedChapter.explanation}
-                    </p>
+                    <div className="px-1 text-[12pt] text-slate-800 leading-[1.6] font-normal">
+                      <BilingualParagraphs
+                        text={selectedChapter.explanation}
+                        latinClassName="text-[12pt] text-slate-800 leading-[1.6] font-normal"
+                        arabicClassName="arabic-text text-[#0C122C] font-normal"
+                      />
+                    </div>
                   </div>
 
                   {/* Key Points */}
                   {selectedChapter.keyPoints && selectedChapter.keyPoints.length > 0 && (
                     <div className="p-6 sm:p-8 rounded-[1.75rem] bg-[#E0F9FF]/65 shadow-2xs space-y-4">
-                      <h4 className="text-xs font-black text-[#0C122C] uppercase tracking-wider flex items-center gap-2">
-                        <Bookmark className="w-4 h-4 text-[#0284C7]" />
+                      <h4 className="text-[16px] font-bold text-[#0C122C] text-center flex items-center justify-center gap-2">
+                        <Bookmark className="w-4 h-4 text-[#0284C7] shrink-0" />
                         <span>Poin-Poin Penting &amp; Kaidah Penunjang</span>
                       </h4>
-                      <ul className="space-y-3 text-sm text-[#0C122C] font-semibold leading-relaxed">
+                      <ul className="space-y-3 text-[12pt] text-[#0C122C] font-normal leading-[1.6]">
                         {selectedChapter.keyPoints.map((point, pIdx) => (
                           <li key={pIdx} className="flex items-start gap-3">
-                            <span className="font-mono text-xs font-black text-[#0284C7] tabular-nums shrink-0 mt-0.5">
+                            <span className="text-[12pt] font-bold text-[#0284C7] tabular-nums shrink-0 mt-0.5">
                               {String(pIdx + 1).padStart(2, '0')}.
                             </span>
-                            <span>{point}</span>
+                            <span className="flex-1 min-w-0 leading-[1.6]">
+                              <BilingualInlineText text={point} />
+                            </span>
                           </li>
                         ))}
                       </ul>

@@ -304,10 +304,11 @@ ATURAN FORMAT PENULISAN & TAMPILAN:
      Contoh SALAH: "Kataba ath-thaalibu ad-darsa" (DILARANG KERAS).
    - Huruf Latin hanya dipakai untuk istilah gramatikal bahasa Indonesia (seperti: Fi'il, Fa'il, Maf'ul bih, Mubtada', Khabar, I'rab, Marfu', Manshub, Majrur, Majzum, Wazan).
 
-2. KEBERSIHAN FORMAT (ANTI-MARKDOWN SLOP):
-   - Hapus penggunaan tanda bintang (*) yang berlebihan.
-   - Jangan menampilkan simbol Markdown mentah yang berantakan seperti barisan asterisks ganda (**) atau pagar (###) yang merusak keterbacaan.
-   - Gunakan susunan baris baru yang rapi, penomoran (1, 2, 3), atau poin strip (-) yang tertata.
+2. KEBERSIHAN FORMAT (TEKS NORMAL TANPA MARKDOWN):
+   - DILARANG KERAS menggunakan format tebal (**teks** atau __teks__), garis miring (*teks* atau _teks_), maupun heading Markdown (#, ##, ###) di bagian mana pun dalam jawaban.
+   - Tampilkan seluruh jawaban dengan format teks normal yang seragam ukurannya dari awal hingga akhir.
+   - Gunakan susunan baris baru yang rapi, penomoran berurut (1., 2., 3.), atau sub-poin strip (-) yang tertata konsisten.
+   - Pastikan tanda baca pada kalimat Arab (titik . dan koma Arab ، atau tanda tanya ؟) diletakkan tepat pada kalimat Arabnya agar tetap rapi saat dibaca kanan-ke-kiri.
    - Hindari emoji yang berlebihan.
 
 3. RUJUKAN KITAB DI AKHIR JAWABAN:
@@ -493,7 +494,7 @@ Pengguna mengirimkan kombinasi input secara bersamaan (${[
 3. Prioritaskan akurasi pembacaan teks Arab klasik (kitab kuning, tabel tashrif, contoh i'rab, catatan tangan, soal latihan). Jika bagian gambar buram/tidak terbaca, katakan terus terang bagian mana yang belum jelas dan JANGAN mengarang bacaan.
 4. Balas HANYA dalam format JSON valid berikut:
 {
-  "reply": "Jawaban lengkap, santun, terstruktur rapi untuk pengguna (tanpa simbol Markdown ** atau ### yang berantakan, akhiri dengan Rujukan kitab jika membahas kaidah)",
+  "reply": "Jawaban lengkap, santun, terstruktur rapi dalam teks normal polos TANPA bold (**), TANPA italic (* atau _), dan TANPA heading (#). Gunakan penomoran 1., 2., 3. atau strip - yang rapi, lalu akhiri dengan Rujukan kitab jika membahas kaidah",
   "audioTranscription": "Transkripsi akurat isi rekaman suara pengguna dalam bahasa aslinya (Indonesia / Arab berharakat / campuran), atau string kosong jika tidak ada audio",
   "imageSummary": "Ringkasan 1 kalimat singkat tentang isi utama gambar yang terbaca (atau string kosong jika tidak ada gambar)"
 }`
@@ -894,10 +895,17 @@ Balas HANYA dalam format JSON valid berikut:
 }
 
 function cleanFormatting(text: string): string {
-  return text
-    .replace(/^###+\s+/gm, '')
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/\*(.*?)\*/g, '$1')
+  return (text || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*_]{3,}\s*$/gm, '')
+    .replace(/```[a-zA-Z]*\n?/g, '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([\s\S]*?)\*\*/g, '$1')
+    .replace(/__([\s\S]*?)__/g, '$1')
+    .replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s.,;:!?)]|$)/gm, '$1$2')
+    .replace(/(^|[\s(])_([^_\n]+?)_(?=[\s.,;:!?)]|$)/gm, '$1$2')
+    .replace(/\*{2,}/g, '')
     .trim();
 }
 

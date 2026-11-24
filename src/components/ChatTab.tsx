@@ -27,6 +27,11 @@ import {
 } from './MultimodalComposerBar';
 import { ChatMediaAttachmentView } from './ChatMediaAttachmentView';
 import { ImageLightboxModal } from './ImageLightboxModal';
+import { BilingualInlineText, BilingualParagraphs } from './BilingualText';
+import {
+  isPredominantlyArabicLine,
+  stripChatMarkdown,
+} from '../utils/bilingualText';
 import {
   Send,
   User,
@@ -770,28 +775,28 @@ export const ChatTab: React.FC = () => {
         onChange={(e) => handleSelectImageFile(e.target.files?.[0], 'breakdown')}
       />
 
-      {/* Top Banner / Mode Switcher - Bubble Bash Bold Retail Aesthetic */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#0C122C] border-2 border-[#FFD233]/40 p-6 sm:p-7 rounded-[2rem] text-white shadow-xl shadow-[#0C122C]/15 mb-6 relative overflow-hidden">
+      {/* Top Banner / Mode Switcher */}
+      <div className="flex flex-col items-center text-center gap-5 bg-[#0C122C] border-2 border-[#FFD233]/40 p-6 sm:p-7 rounded-[2rem] text-white shadow-xl shadow-[#0C122C]/15 mb-6 relative overflow-hidden">
         <div className="absolute w-64 h-64 rounded-full bg-[#FFD233]/10 blur-3xl -top-10 -right-10 pointer-events-none" />
         <div className="absolute w-64 h-64 rounded-full bg-[#FF2D78]/15 blur-3xl -bottom-10 -left-10 pointer-events-none" />
 
-        <div className="relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-[#FF2D78] text-white mb-2 shadow-xs">
+        <div className="relative z-10 max-w-2xl mx-auto text-center">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[12pt] font-bold bg-[#FF2D78] text-white mb-2.5 shadow-xs">
             <span>Laboratorium Nahwu &amp; Sharaf Multimodal</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <h1 className="text-[16px] sm:text-[20px] font-bold tracking-tight text-white leading-[1.5]">
             Konsultasi &amp; Bedah I&apos;rab Digital
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl font-medium">
+          <p className="text-[12pt] text-slate-300 mt-1.5 max-w-2xl mx-auto leading-[1.55]">
             Tanyakan persoalan gramatika atau bedah tarkib melalui tulisan, unggahan foto kitab, rekaman suara, maupun gabungan ketiganya.
           </p>
         </div>
 
         {/* Mode Toggle Buttons */}
-        <div className="flex items-center bg-[#161F46] p-1.5 rounded-full border border-white/20 shrink-0 relative z-10 shadow-inner">
+        <div className="flex flex-wrap items-center justify-center bg-[#161F46] p-1.5 rounded-full border border-white/20 shrink-0 relative z-10 shadow-inner">
           <button
             onClick={() => handleModeChange('chat')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-[12pt] font-bold transition-all cursor-pointer ${
               mode === 'chat'
                 ? 'bg-[#FF2D78] text-white shadow-md'
                 : 'text-white/80 hover:text-white hover:bg-white/10'
@@ -802,7 +807,7 @@ export const ChatTab: React.FC = () => {
           </button>
           <button
             onClick={() => handleModeChange('breakdown')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-black transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-[12pt] font-bold transition-all cursor-pointer ${
               mode === 'breakdown'
                 ? 'bg-[#FFD233] text-[#0C122C] shadow-md'
                 : 'text-white/80 hover:text-white hover:bg-white/10'
@@ -818,10 +823,10 @@ export const ChatTab: React.FC = () => {
         /* CHAT VIEW */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Main Chat Box */}
-          <div className="lg:col-span-8 bg-white rounded-3xl border-2 border-[#0C122C]/10 shadow-sm flex flex-col h-[740px] overflow-hidden">
+          <div className="lg:col-span-8 bg-white rounded-3xl border-2 border-[#0C122C]/10 shadow-sm flex flex-col h-[760px] overflow-hidden">
             {/* Chat Header */}
-            <div className="px-6 py-4 bg-[#FFFDF5] border-b-2 border-[#0C122C]/10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
+            <div className="px-6 py-4 bg-[#FFFDF5] border-b-2 border-[#0C122C]/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1 justify-center sm:justify-start">
                 <div className="relative shrink-0">
                   <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0C122C] to-[#1E1B4B] border-2 border-[#FFD233] p-1.5 flex items-center justify-center shadow-xs">
                     <img
@@ -832,11 +837,13 @@ export const ChatTab: React.FC = () => {
                   </div>
                   <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#FF2D78] border-2 border-white"></span>
                 </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-black text-[#0C122C]">Tanya Musyrif SmartKib</h3>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 font-bold truncate">
-                    <span>Berpedoman pada Muthammimah al-Jurumiyah &amp; Amtsilah Tasrifiyah</span>
-                  </div>
+                <div className="min-w-0 flex-1 text-center">
+                  <h3 className="text-[16px] font-bold text-[#0C122C] text-center leading-[1.45]">
+                    Tanya Musyrif SmartKib
+                  </h3>
+                  <p className="text-[12pt] text-slate-600 text-center leading-[1.45]">
+                    Berpedoman pada Muthammimah al-Jurumiyah &amp; Amtsilah Tasrifiyah
+                  </p>
                 </div>
               </div>
 
@@ -905,10 +912,10 @@ export const ChatTab: React.FC = () => {
                     )}
 
                     <div
-                      className={`relative max-w-[85%] sm:max-w-[78%] rounded-3xl p-4 sm:p-5 shadow-xs ${
+                      className={`relative max-w-[88%] sm:max-w-[82%] rounded-3xl p-4 sm:p-5 shadow-xs ${
                         isAi
                           ? 'bg-white border-2 border-[#0C122C]/10 text-[#0C122C]'
-                          : 'bg-[#0C122C] text-white border-2 border-[#FF2D78] font-medium'
+                          : 'bg-[#0C122C] text-white border-2 border-[#FF2D78]'
                       }`}
                     >
                       {/* Copy Button for AI */}
@@ -939,72 +946,115 @@ export const ChatTab: React.FC = () => {
                         />
                       )}
 
-                      {/* Clean Content without raw markdown and with Rujukan Card */}
+                      {/* Clean Uniform Regular-Weight Content (Zero Bold, Zero Italic, Uniform Size, Aligned Numbering) */}
                       {messageText && (
                         <div
-                          className={`leading-relaxed font-sans ${
-                            isAi ? 'text-[#0C122C]' : 'text-white'
+                          className={`font-sans text-[12pt] leading-[1.6] font-normal not-italic ${
+                            isAi ? 'text-[#0C122C] pr-6' : 'text-white'
                           }`}
                         >
                           {(() => {
+                            const cleanedAll = stripChatMarkdown(messageText as string);
                             const rujukanRegex = /(?:^|\n)(?:Rujukan|Sumber Rujukan):\s*([\s\S]*)$/i;
-                            const match = (messageText as string).match(rujukanRegex);
+                            const match = cleanedAll.match(rujukanRegex);
                             const mainContent = match
-                              ? (messageText as string).replace(rujukanRegex, '').trim()
-                              : messageText;
-                            const rujukanContent = match ? match[1].trim() : null;
+                              ? cleanedAll.replace(rujukanRegex, '').trim()
+                              : cleanedAll;
+                            const rujukanContent = match ? stripChatMarkdown(match[1].trim()) : null;
+
+                            const renderLineText = (lineText: string) => {
+                              if (isPredominantlyArabicLine(lineText)) {
+                                return (
+                                  <p
+                                    dir="rtl"
+                                    lang="ar"
+                                    className={`arabic-text font-normal not-italic ${
+                                      isAi ? 'text-[#0C122C]' : 'text-[#FFD233]'
+                                    }`}
+                                  >
+                                    {lineText}
+                                  </p>
+                                );
+                              }
+                              return (
+                                <p
+                                  dir="ltr"
+                                  className={`text-[12pt] leading-[1.6] font-normal not-italic ${
+                                    isAi ? 'text-[#0C122C]' : 'text-white'
+                                  }`}
+                                >
+                                  <BilingualInlineText
+                                    text={lineText}
+                                    className="font-normal not-italic"
+                                    arabicClassName="arabic-inline font-normal not-italic"
+                                  />
+                                </p>
+                              );
+                            };
 
                             return (
-                              <div className="space-y-2">
+                              <div className="space-y-2.5 font-normal not-italic">
                                 {((mainContent as string) || '')
                                   .split('\n')
                                   .map((rawLine: string, idx: number) => {
-                                    const line = rawLine
-                                      .replace(/^###+\s*/, '')
-                                      .replace(/\*\*(.*?)\*\*/g, '$1')
-                                      .replace(/\*(.*?)\*/g, '$1')
-                                      .trim();
-
+                                    const line = stripChatMarkdown(rawLine).trim();
                                     if (!line) return <div key={idx} className="h-1" />;
 
-                                    const isArabic = /[\u0600-\u06FF]/.test(line);
-                                    const isBoldOrNumber =
-                                      /^[0-9]+\.\s+/.test(line) ||
-                                      rawLine.startsWith('**') ||
-                                      rawLine.startsWith('###');
+                                    const numberedMatch = line.match(/^(\d+[.)])\s+(.+)$/);
+                                    if (numberedMatch) {
+                                      const [, marker, rest] = numberedMatch;
+                                      return (
+                                        <div key={idx} className="flex items-start gap-2.5 pl-0.5 font-normal not-italic">
+                                          <span
+                                            dir="ltr"
+                                            className={`min-w-[1.75rem] text-right tabular-nums shrink-0 text-[12pt] leading-[1.6] font-normal not-italic ${
+                                              isAi ? 'text-[#0C122C]' : 'text-[#FFD233]'
+                                            }`}
+                                          >
+                                            {marker}
+                                          </span>
+                                          <div className="flex-1 min-w-0 font-normal not-italic">
+                                            {renderLineText(rest)}
+                                          </div>
+                                        </div>
+                                      );
+                                    }
 
-                                    return (
-                                      <p
-                                        key={idx}
-                                        className={`${
-                                          isArabic
-                                            ? `font-serif text-xl sm:text-2xl leading-loose font-black py-1 ${
-                                                isAi ? 'text-[#0C122C]' : 'text-[#FFD233]'
-                                              }`
-                                            : isBoldOrNumber
-                                            ? `font-black text-sm ${
-                                                isAi ? 'text-[#0C122C]' : 'text-white'
-                                              }`
-                                            : `text-sm font-normal ${
-                                                isAi ? 'text-slate-700' : 'text-slate-100'
-                                              }`
-                                        }`}
-                                      >
-                                        {line}
-                                      </p>
-                                    );
+                                    const bulletMatch = line.match(/^[-•]\s+(.+)$/);
+                                    if (bulletMatch) {
+                                      return (
+                                        <div key={idx} className="flex items-start gap-2 pl-7 font-normal not-italic">
+                                          <span
+                                            dir="ltr"
+                                            className={`shrink-0 text-[12pt] leading-[1.6] font-normal not-italic ${
+                                              isAi ? 'text-[#0C122C]' : 'text-[#FFD233]'
+                                            }`}
+                                          >
+                                            -
+                                          </span>
+                                          <div className="flex-1 min-w-0 font-normal not-italic">
+                                            {renderLineText(bulletMatch[1])}
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+
+                                    return <React.Fragment key={idx}>{renderLineText(line)}</React.Fragment>;
                                   })}
 
                                 {rujukanContent && (
-                                  <div className="mt-3 pt-2.5 border-t border-[#FDE047] flex items-start gap-2.5 bg-[#FFF9D2] p-3 rounded-2xl border-2 border-[#FDE047] shadow-2xs">
-                                    <BookOpen className="w-4 h-4 text-[#854D0E] shrink-0 mt-0.5" />
-                                    <div className="text-xs">
-                                      <span className="font-black text-[#854D0E] block text-[10px] uppercase tracking-wider">
+                                  <div className="mt-3 pt-2.5 flex items-start gap-2.5 bg-[#FFF9D2] p-3.5 rounded-2xl border-2 border-[#FDE047] shadow-2xs font-normal not-italic">
+                                    <BookOpen className="w-4 h-4 text-[#854D0E] shrink-0 mt-1" />
+                                    <div className="flex-1 min-w-0 text-[12pt] leading-[1.6] text-[#713F12] font-normal not-italic space-y-1">
+                                      <p className="text-[12pt] leading-[1.6] font-normal not-italic text-[#854D0E]">
                                         Sumber Rujukan Kitab:
-                                      </span>
-                                      <span className="font-bold text-[#713F12] whitespace-pre-line leading-relaxed">
-                                        {rujukanContent}
-                                      </span>
+                                      </p>
+                                      <BilingualParagraphs
+                                        text={rujukanContent}
+                                        latinClassName="text-[12pt] leading-[1.6] font-normal not-italic text-[#713F12]"
+                                        arabicClassName="arabic-text font-normal not-italic text-[#713F12]"
+                                        spaceClassName="space-y-1"
+                                      />
                                     </div>
                                   </div>
                                 )}
@@ -1015,7 +1065,7 @@ export const ChatTab: React.FC = () => {
                       )}
 
                       <div
-                        className={`text-[10px] mt-2 text-right font-bold ${
+                        className={`text-[11px] mt-2.5 text-right font-normal not-italic ${
                           isAi ? 'text-slate-400' : 'text-slate-300'
                         }`}
                       >
@@ -1128,14 +1178,14 @@ export const ChatTab: React.FC = () => {
                           ? 'Tambahkan keterangan atau langsung tekan Kirim...'
                           : 'Ketik pertanyaan, unggah foto kitab, atau rekam suara...'
                       }
-                      className="flex-1 min-w-0 px-4 sm:px-5 py-3 rounded-full bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] placeholder-slate-400 text-sm focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 transition-all font-semibold"
+                      className="flex-1 min-w-0 px-4 sm:px-5 py-3 rounded-full bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] placeholder-slate-400 text-[12pt] focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 transition-all"
                       disabled={isLoading}
                     />
 
                     <button
                       type="submit"
                       disabled={!canSendChat}
-                      className="px-5 sm:px-6 py-3 rounded-full bg-[#FF2D78] hover:bg-[#E02468] text-white font-black text-sm shadow-md shadow-[#FF2D78]/30 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:translate-y-0.5 cursor-pointer shrink-0"
+                      className="px-5 sm:px-6 py-3 rounded-full bg-[#FF2D78] hover:bg-[#E02468] text-white font-bold text-[12pt] shadow-md shadow-[#FF2D78]/30 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:translate-y-0.5 cursor-pointer shrink-0"
                     >
                       <span className="hidden sm:inline">Kirim</span>
                       <Send className="w-4 h-4" />
@@ -1150,38 +1200,38 @@ export const ChatTab: React.FC = () => {
           <div className="lg:col-span-4 space-y-5">
             {/* Riwayat Chat Panel */}
             <div className="bg-white rounded-3xl p-5 border-2 border-[#0C122C]/10 shadow-sm">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2 text-[#0C122C] font-black text-sm">
-                  <div className="w-8 h-8 rounded-2xl bg-[#FFE5EE] text-[#FF2D78] flex items-center justify-center border border-[#FF2D78]/30 shadow-2xs">
+              <div className="flex flex-col items-center text-center gap-2 mb-3">
+                <div className="flex items-center justify-center gap-2 text-[#0C122C]">
+                  <div className="w-8 h-8 rounded-2xl bg-[#FFE5EE] text-[#FF2D78] flex items-center justify-center border border-[#FF2D78]/30 shadow-2xs shrink-0">
                     <Clock className="w-4 h-4" />
                   </div>
-                  <span>Riwayat Chat</span>
+                  <h3 className="text-[16px] font-bold text-[#0C122C] text-center">Riwayat Chat</h3>
                 </div>
                 {selectedDateKey ? (
                   <button
                     type="button"
                     onClick={() => setSelectedDateKey(null)}
-                    className="text-[11px] font-black text-[#FF2D78] hover:text-[#E02468] flex items-center gap-1 cursor-pointer bg-[#FFE5EE] hover:bg-[#FFD1E0] px-3 py-1 rounded-full border border-[#FF2D78]/30 transition-colors shadow-2xs"
+                    className="text-xs font-bold text-[#FF2D78] hover:text-[#E02468] flex items-center gap-1 cursor-pointer bg-[#FFE5EE] hover:bg-[#FFD1E0] px-3 py-1 rounded-full border border-[#FF2D78]/30 transition-colors shadow-2xs"
                   >
                     <MessageSquarePlus className="w-3.5 h-3.5" />
                     <span>Chat Hari Ini</span>
                   </button>
                 ) : (
-                  <span className="text-[10px] font-black bg-[#FFF9D2] text-[#854D0E] px-2.5 py-0.5 rounded-full border border-[#FDE047] shadow-2xs">
+                  <span className="text-xs font-bold bg-[#FFF9D2] text-[#854D0E] px-2.5 py-0.5 rounded-full border border-[#FDE047] shadow-2xs">
                     Arsip Harian
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-slate-500 mb-4 font-semibold">
+              <p className="text-[12pt] text-slate-600 mb-4 text-center leading-[1.55]">
                 Daftar arsip percakapan harian Anda bersama Musyrif SmartKib:
               </p>
 
               {chatSessions.length === 0 ? (
                 <div className="text-center py-8 px-4 rounded-2xl bg-[#FFFDF5] border-2 border-dashed border-[#0C122C]/15">
                   <MessageSquare className="w-8 h-8 text-[#FF2D78]/50 mx-auto mb-2" />
-                  <p className="text-xs font-black text-[#0C122C]">Belum Ada Riwayat Chat</p>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                  <p className="text-[16px] font-bold text-[#0C122C] text-center">Belum Ada Riwayat Chat</p>
+                  <p className="text-[12pt] text-slate-600 mt-1.5 leading-[1.55] text-center">
                     Pertanyaan teks, foto kitab, atau suara yang Anda ajukan akan otomatis diarsipkan di sini per hari.
                   </p>
                 </div>
@@ -1245,32 +1295,34 @@ export const ChatTab: React.FC = () => {
 
             {/* Guide Card */}
             <div className="bg-white rounded-3xl p-5 border-2 border-[#0C122C]/10 shadow-sm">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2 text-[#0C122C] font-black text-sm">
-                  <div className="w-8 h-8 rounded-2xl bg-[#FFF9D2] text-[#854D0E] flex items-center justify-center font-black border border-[#FDE047] shadow-2xs">
+              <div className="flex flex-col items-center text-center gap-2 mb-3">
+                <div className="flex items-center justify-center gap-2 text-[#0C122C]">
+                  <div className="w-8 h-8 rounded-2xl bg-[#FFF9D2] text-[#854D0E] flex items-center justify-center font-bold border border-[#FDE047] shadow-2xs shrink-0">
                     <Info className="w-4 h-4" />
                   </div>
-                  <span>Panduan Konsultasi Multimodal</span>
+                  <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
+                    Panduan Konsultasi Multimodal
+                  </h3>
                 </div>
-                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-[#E0F9FF] text-[#0369A1] border border-[#BAE6FD]">
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#E0F9FF] text-[#0369A1] border border-[#BAE6FD]">
                   WIB Realtime
                 </span>
               </div>
-              <ul className="text-xs text-slate-600 space-y-2.5 leading-relaxed font-semibold">
+              <ul className="text-[12pt] text-slate-600 space-y-2.5 leading-[1.6]">
                 <li className="flex items-start gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#FF2D78] mt-1.5 shrink-0"></span>
+                  <span className="w-2 h-2 rounded-full bg-[#FF2D78] mt-2.5 shrink-0"></span>
                   <span>
                     Unggah foto halaman kitab, tabel tashrif, atau catatan tangan (JPG, PNG, WEBP, HEIC) untuk ditelaah langsung oleh Musyrif.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#FF6B00] mt-1.5 shrink-0"></span>
+                  <span className="w-2 h-2 rounded-full bg-[#FF6B00] mt-2.5 shrink-0"></span>
                   <span>
                     Rekam pertanyaan suara berbahasa Indonesia, Arab fusha, atau campuran keduanya lalu dengarkan pratinjau sebelum dikirim.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#00D2FF] mt-1.5 shrink-0"></span>
+                  <span className="w-2 h-2 rounded-full bg-[#00D2FF] mt-2.5 shrink-0"></span>
                   <span>
                     Anda dapat menggabungkan teks + gambar + suara sekaligus dalam satu kiriman, dan seluruh transkripsi tersimpan rapi di{' '}
                     <strong className="text-[#FF2D78]">Riwayat Chat</strong>.
@@ -1281,21 +1333,23 @@ export const ChatTab: React.FC = () => {
           </div>
         </div>
       ) : (
-        /* SENTENCE BREAKDOWN VIEW - Bubble Bash Tarkib Lab */
+        /* SENTENCE BREAKDOWN VIEW - Tarkib Lab */
         <div className="space-y-6">
           {/* Sentence Input Box */}
           <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-[#0C122C]/10 shadow-sm">
-            <div className="flex items-center gap-2.5 mb-2">
-              <div className="w-9 h-9 rounded-2xl bg-[#FFE5EE] text-[#FF2D78] flex items-center justify-center font-bold border border-[#FF2D78]/20">
-                <Layers className="w-5 h-5" />
+            <div className="text-center mb-5 max-w-3xl mx-auto">
+              <div className="inline-flex items-center justify-center gap-2.5 mb-1.5">
+                <div className="w-9 h-9 rounded-2xl bg-[#FFE5EE] text-[#FF2D78] flex items-center justify-center font-bold border border-[#FF2D78]/20 shrink-0">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <h3 className="text-[16px] sm:text-[18px] font-bold text-[#0C122C] text-center">
+                  Masukkan Kalimat Bahasa Arab untuk Dibedah
+                </h3>
               </div>
-              <h3 className="text-base sm:text-lg font-black text-[#0C122C]">
-                Masukkan Kalimat Bahasa Arab untuk Dibedah
-              </h3>
+              <p className="text-[12pt] text-slate-600 leading-[1.55] text-center">
+                Ketik kalimat Arab, unggah foto halaman kitab/catatan, rekam suara bacaan atau instruksi, maupun gabungkan ketiganya untuk membedah tarkib, kedudukan kata, tanda i&apos;rab, dan shorofnya.
+              </p>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 mb-5 leading-relaxed font-semibold">
-              Ketik kalimat Arab, unggah foto halaman kitab/catatan, rekam suara bacaan atau instruksi, maupun gabungkan ketiganya untuk membedah tarkib, kedudukan kata, tanda i&apos;rab, dan shorofnya.
-            </p>
 
             {/* Staged Image / Voice Preview & Errors for Bedah Tarkib */}
             <MultimodalComposerBar
@@ -1335,6 +1389,7 @@ export const ChatTab: React.FC = () => {
                 <input
                   type="text"
                   dir="rtl"
+                  lang="ar"
                   value={customSentence}
                   onChange={(e) => handleSentenceInputChange(e.target.value)}
                   onKeyDown={(e) => {
@@ -1348,7 +1403,7 @@ export const ChatTab: React.FC = () => {
                       ? 'Tambahkan instruksi/catatan atau langsung klik Bedah...'
                       : 'Ketik kalimat Arab (misal: كَتَبَ زَيْدٌ الدَّرْسَ) atau gunakan foto/suara...'
                   }
-                  className="flex-1 min-w-0 font-serif text-xl sm:text-2xl px-5 py-3 rounded-2xl bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 text-right placeholder:text-slate-400 placeholder:text-sm sm:placeholder:text-base placeholder:font-sans transition-all"
+                  className="flex-1 min-w-0 font-arabic text-[15.5pt] leading-[1.8] px-5 py-3 rounded-2xl bg-[#FFFDF5] border-2 border-[#0C122C]/15 text-[#0C122C] focus:bg-white focus:outline-hidden focus:border-[#FF2D78] focus:ring-2 focus:ring-[#FF2D78]/20 text-right placeholder:text-slate-400 placeholder:text-[12pt] placeholder:font-sans transition-all"
                   disabled={analyzing}
                 />
               </div>
@@ -1357,7 +1412,7 @@ export const ChatTab: React.FC = () => {
                 type="button"
                 onClick={() => handleRunAnalysis()}
                 disabled={!canRunTarkib}
-                className="px-7 py-3.5 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] text-white font-black text-sm shadow-md shadow-[#FF2D78]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                className="px-7 py-3.5 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] text-white font-bold text-[12pt] shadow-md shadow-[#FF2D78]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
               >
                 <Layers className={`w-4 h-4 ${analyzing ? 'animate-spin' : ''}`} />
                 <span>{analyzing ? 'Menganalisis...' : "Bedah I'rab Sekarang"}</span>
@@ -1366,7 +1421,7 @@ export const ChatTab: React.FC = () => {
 
             {/* Quick Example Chips */}
             <div className="mt-3.5 flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-              <span className="text-[11px] font-black text-slate-500">Contoh Kalimat Populer:</span>
+              <span className="text-[12pt] font-bold text-slate-600">Contoh Kalimat Populer:</span>
               {[
                 'كَتَبَ زَيْدٌ الدَّرْسَ',
                 'جَاءَ زَيْدٌ عَالِمًا',
@@ -1376,8 +1431,10 @@ export const ChatTab: React.FC = () => {
                 <button
                   key={sample}
                   type="button"
+                  dir="rtl"
+                  lang="ar"
                   onClick={() => handleSentenceInputChange(sample)}
-                  className="px-3 py-1 rounded-full bg-[#FFF9D2] hover:bg-[#FEF08A] text-[#854D0E] border-2 border-[#FDE047] font-serif text-sm transition-all cursor-pointer shadow-2xs font-bold hover:scale-105"
+                  className="px-3.5 py-1 rounded-full bg-[#FFF9D2] hover:bg-[#FEF08A] text-[#854D0E] border-2 border-[#FDE047] font-arabic text-[15.5pt] leading-[1.6] transition-all cursor-pointer shadow-2xs hover:scale-105"
                   title="Gunakan contoh kalimat ini"
                 >
                   {sample}
@@ -1389,43 +1446,47 @@ export const ChatTab: React.FC = () => {
           {/* Disambiguation / Confirmation Panel when multiple sentences or uncertain reading */}
           {pendingConfirmation && (
             <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-[#00D2FF] shadow-md space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#E0F9FF] text-[#0369A1] flex items-center justify-center shrink-0 border border-[#BAE6FD]">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FFF9D2] text-[#854D0E] border border-[#FDE047]">
+              <div className="text-center max-w-2xl mx-auto space-y-1.5">
+                <div className="inline-flex items-center justify-center gap-2">
+                  <div className="w-9 h-9 rounded-2xl bg-[#E0F9FF] text-[#0369A1] flex items-center justify-center shrink-0 border border-[#BAE6FD]">
+                    <CheckCircle2 className="w-5 h-5" />
+                  </div>
+                  <span className="px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FFF9D2] text-[#854D0E] border border-[#FDE047]">
                     Konfirmasi Kalimat Hasil Baca
                   </span>
-                  <h4 className="text-base sm:text-lg font-black text-[#0C122C] mt-1">
-                    Pilih atau Sempurnakan Kalimat Sebelum Dibedah
-                  </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 font-semibold mt-0.5">
-                    {pendingConfirmation.ambiguityReason}
-                  </p>
                 </div>
+                <h4 className="text-[16px] sm:text-[18px] font-bold text-[#0C122C] text-center">
+                  Pilih atau Sempurnakan Kalimat Sebelum Dibedah
+                </h4>
+                <p className="text-[12pt] text-slate-600 leading-[1.55] text-center">
+                  {pendingConfirmation.ambiguityReason}
+                </p>
               </div>
 
               {(pendingConfirmation.primaryTranscript || pendingConfirmation.visualSummary) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {pendingConfirmation.primaryTranscript && (
-                    <div className="p-3 rounded-2xl bg-[#E0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
-                      <div className="flex items-center gap-1.5 font-black uppercase text-[10px] mb-1">
+                    <div className="p-3.5 rounded-2xl bg-[#E0F9FF] border border-[#BAE6FD] text-[#0369A1]">
+                      <div className="flex items-center justify-center gap-1.5 font-bold uppercase text-xs mb-1 text-center">
                         <Mic className="w-3.5 h-3.5" />
                         <span>Transkripsi Suara Terdengar</span>
                       </div>
-                      <p dir="auto" className="font-bold text-sm text-[#0C122C]">
-                        {pendingConfirmation.primaryTranscript}
-                      </p>
+                      <BilingualParagraphs
+                        text={pendingConfirmation.primaryTranscript}
+                        latinClassName="text-[12pt] leading-[1.55] text-[#0C122C]"
+                        arabicClassName="arabic-text text-[#0C122C]"
+                      />
                     </div>
                   )}
                   {pendingConfirmation.visualSummary && (
-                    <div className="p-3 rounded-2xl bg-[#FFF9D2] border border-[#FDE047] text-xs text-[#854D0E]">
-                      <div className="flex items-center gap-1.5 font-black uppercase text-[10px] mb-1">
+                    <div className="p-3.5 rounded-2xl bg-[#FFF9D2] border border-[#FDE047] text-[#854D0E]">
+                      <div className="flex items-center justify-center gap-1.5 font-bold uppercase text-xs mb-1 text-center">
                         <ImageIcon className="w-3.5 h-3.5" />
                         <span>Ringkasan Bacaan Gambar</span>
                       </div>
-                      <p className="font-bold text-[#713F12]">{pendingConfirmation.visualSummary}</p>
+                      <p className="text-[12pt] leading-[1.55] text-[#713F12]">
+                        <BilingualInlineText text={pendingConfirmation.visualSummary} />
+                      </p>
                     </div>
                   )}
                 </div>
@@ -1433,10 +1494,10 @@ export const ChatTab: React.FC = () => {
 
               {pendingConfirmation.detectedSentences.length > 0 && (
                 <div>
-                  <span className="text-xs font-black text-[#0C122C] block mb-2">
+                  <span className="text-[12pt] font-bold text-[#0C122C] block mb-2 text-center">
                     Kalimat Arab yang Terdeteksi ({pendingConfirmation.detectedSentences.length}):
                   </span>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap justify-center gap-2">
                     {pendingConfirmation.detectedSentences.map((sent, idx) => {
                       const isPicked = confirmationDraftSentence.trim() === sent.trim();
                       return (
@@ -1445,7 +1506,8 @@ export const ChatTab: React.FC = () => {
                           type="button"
                           onClick={() => setConfirmationDraftSentence(sent)}
                           dir="rtl"
-                          className={`px-4 py-2 rounded-2xl border-2 font-serif text-lg sm:text-xl transition-all cursor-pointer ${
+                          lang="ar"
+                          className={`px-4 py-2 rounded-2xl border-2 font-arabic text-[15.5pt] leading-[1.7] transition-all cursor-pointer ${
                             isPicked
                               ? 'bg-[#0C122C] text-[#FFD233] border-[#FF2D78] shadow-sm'
                               : 'bg-[#FFFDF5] hover:bg-[#FFE5EE] text-[#0C122C] border-[#0C122C]/15'
@@ -1460,16 +1522,17 @@ export const ChatTab: React.FC = () => {
               )}
 
               <div>
-                <label className="text-xs font-black text-[#0C122C] block mb-1.5">
+                <label className="text-[12pt] font-bold text-[#0C122C] block mb-1.5">
                   Periksa atau Sunting Kalimat Arab (beserta harakat bila perlu):
                 </label>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <input
                     type="text"
                     dir="rtl"
+                    lang="ar"
                     value={confirmationDraftSentence}
                     onChange={(e) => setConfirmationDraftSentence(e.target.value)}
-                    className="flex-1 font-serif text-xl sm:text-2xl px-5 py-3 rounded-2xl bg-[#FFFDF5] border-2 border-[#0C122C]/20 text-[#0C122C] text-right focus:bg-white focus:outline-hidden focus:border-[#FF2D78]"
+                    className="flex-1 font-arabic text-[15.5pt] leading-[1.8] px-5 py-3 rounded-2xl bg-[#FFFDF5] border-2 border-[#0C122C]/20 text-[#0C122C] text-right focus:bg-white focus:outline-hidden focus:border-[#FF2D78]"
                     placeholder="تأكد من صحة الجملة هنا..."
                     disabled={analyzing}
                   />
@@ -1478,7 +1541,7 @@ export const ChatTab: React.FC = () => {
                       type="button"
                       onClick={() => setPendingConfirmation(null)}
                       disabled={analyzing}
-                      className="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs cursor-pointer"
+                      className="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[12pt] cursor-pointer"
                     >
                       Batal
                     </button>
@@ -1486,7 +1549,7 @@ export const ChatTab: React.FC = () => {
                       type="button"
                       onClick={handleConfirmTarkibSentence}
                       disabled={analyzing || !confirmationDraftSentence.trim()}
-                      className="px-6 py-3 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] text-white font-black text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="px-6 py-3 rounded-2xl bg-[#FF2D78] hover:bg-[#E02468] text-white font-bold text-[12pt] shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       <span>Bedah I&apos;rab Kalimat Terpilih</span>
@@ -1501,14 +1564,16 @@ export const ChatTab: React.FC = () => {
           {analysisError && (
             <div className="p-4 sm:p-5 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-800 flex items-start gap-3 shadow-2xs">
               <Info className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-              <div className="text-xs sm:text-sm">
-                <p className="font-black">Kendala Pemrosesan</p>
-                <p className="mt-0.5 font-medium">{analysisError}</p>
+              <div className="text-[12pt] leading-[1.55]">
+                <p className="font-bold">Kendala Pemrosesan</p>
+                <p className="mt-0.5">{analysisError}</p>
                 {analysisResult && (
-                  <p className="mt-1.5 text-rose-700 text-xs font-semibold">
+                  <p className="mt-1.5 text-rose-700 text-[12pt]">
                     Hasil analisis sebelumnya untuk kalimat &quot;
-                    <span className="font-serif font-black">{analysisResult.sentence}</span>&quot; tetap
-                    dipertahankan dan ditampilkan di bawah.
+                    <span dir="rtl" lang="ar" className="arabic-inline font-bold">
+                      {analysisResult.sentence}
+                    </span>
+                    &quot; tetap dipertahankan dan ditampilkan di bawah.
                   </p>
                 )}
               </div>
@@ -1519,7 +1584,7 @@ export const ChatTab: React.FC = () => {
           {analyzing && (
             <div className="p-4 rounded-3xl bg-[#FFF9D2] border-2 border-[#FDE047] text-[#854D0E] flex items-center gap-3 animate-pulse shadow-2xs">
               <div className="w-5 h-5 border-2 border-[#FF2D78] border-t-transparent rounded-full animate-spin shrink-0"></div>
-              <p className="text-xs sm:text-sm font-bold">
+              <p className="text-[12pt] font-bold">
                 Sedang membaca input multimodal dan membedah tarkib kata demi kata... Mohon tunggu sejenak.
               </p>
             </div>
@@ -1527,12 +1592,14 @@ export const ChatTab: React.FC = () => {
 
           {/* Initial State when no analysis yet */}
           {!analysisResult && !analyzing && !analysisError && !pendingConfirmation && (
-            <div className="bg-white rounded-3xl p-8 border-2 border-dashed border-[#0C122C]/15 text-center text-slate-500">
+            <div className="bg-white rounded-3xl p-8 border-2 border-dashed border-[#0C122C]/15 text-center text-slate-600">
               <div className="w-12 h-12 rounded-2xl bg-[#FFE5EE] text-[#FF2D78] mx-auto flex items-center justify-center mb-3 border border-[#FF2D78]/20">
                 <Layers className="w-6 h-6" />
               </div>
-              <h4 className="text-sm font-black text-[#0C122C]">Belum Ada Kalimat yang Dianalisis</h4>
-              <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed font-semibold">
+              <h4 className="text-[16px] font-bold text-[#0C122C] text-center">
+                Belum Ada Kalimat yang Dianalisis
+              </h4>
+              <p className="text-[12pt] text-slate-600 mt-1.5 max-w-lg mx-auto leading-[1.55] text-center">
                 Ketik kalimat bahasa Arab, unggah foto kitab/soal, atau rekam suara di atas, lalu tekan{' '}
                 <strong className="text-[#FF2D78]">&quot;Bedah I&apos;rab Sekarang&quot;</strong> untuk memulai telaah gramatikal.
               </p>
@@ -1546,23 +1613,27 @@ export const ChatTab: React.FC = () => {
               {(analysisResult.sourceTranscript || analysisResult.visualSummary) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {analysisResult.sourceTranscript && (
-                    <div className="px-4 py-3 rounded-2xl bg-[#E0F9FF] border border-[#BAE6FD] text-xs text-[#0369A1]">
-                      <span className="font-black uppercase text-[10px] tracking-wider flex items-center gap-1.5 mb-0.5">
+                    <div className="px-4 py-3 rounded-2xl bg-[#E0F9FF] border border-[#BAE6FD] text-[#0369A1]">
+                      <span className="font-bold uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 mb-1 text-center">
                         <Mic className="w-3.5 h-3.5" />
                         <span>Transkripsi Suara Sumber</span>
                       </span>
-                      <p dir="auto" className="font-bold text-[#0C122C] text-sm">
-                        {analysisResult.sourceTranscript}
-                      </p>
+                      <BilingualParagraphs
+                        text={analysisResult.sourceTranscript}
+                        latinClassName="text-[12pt] leading-[1.55] text-[#0C122C]"
+                        arabicClassName="arabic-text text-[#0C122C]"
+                      />
                     </div>
                   )}
                   {analysisResult.visualSummary && (
-                    <div className="px-4 py-3 rounded-2xl bg-[#FFF9D2] border border-[#FDE047] text-xs text-[#854D0E]">
-                      <span className="font-black uppercase text-[10px] tracking-wider flex items-center gap-1.5 mb-0.5">
+                    <div className="px-4 py-3 rounded-2xl bg-[#FFF9D2] border border-[#FDE047] text-[#854D0E]">
+                      <span className="font-bold uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 mb-1 text-center">
                         <ImageIcon className="w-3.5 h-3.5" />
                         <span>Konteks Gambar Sumber</span>
                       </span>
-                      <p className="font-bold text-[#713F12]">{analysisResult.visualSummary}</p>
+                      <p className="text-[12pt] leading-[1.55] text-[#713F12]">
+                        <BilingualInlineText text={analysisResult.visualSummary} />
+                      </p>
                     </div>
                   )}
                 </div>
@@ -1572,42 +1643,44 @@ export const ChatTab: React.FC = () => {
               {customSentence.trim() &&
                 analyzedSentence &&
                 customSentence.trim() !== analyzedSentence && (
-                  <div className="px-4 py-2.5 rounded-2xl bg-[#FFF9D2] text-[#854D0E] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 border border-[#FDE047] font-bold">
+                  <div className="px-4 py-2.5 rounded-2xl bg-[#FFF9D2] text-[#854D0E] text-[12pt] flex flex-col sm:flex-row sm:items-center justify-between gap-1 border border-[#FDE047]">
                     <span>
                       Menampilkan hasil analisis untuk:{' '}
-                      <strong className="font-serif text-[#0C122C] text-base">
+                      <strong dir="rtl" lang="ar" className="arabic-inline text-[#0C122C] font-bold">
                         {analysisResult.sentence}
                       </strong>
                     </span>
-                    <span className="text-[#BE123C] text-[11px] font-black">
+                    <span className="text-[#BE123C] text-xs font-bold">
                       Tekan tombol &quot;Bedah I&apos;rab Sekarang&quot; untuk memproses kalimat baru
                     </span>
                   </div>
                 )}
 
               {/* Top Summary Banner */}
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-3xl bg-gradient-to-r from-[#0C122C] via-[#161F46] to-[#0A0F24] border-2 border-[#FFD233] text-white shadow-md">
-                <div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-[#FFD233] block mb-1">
-                    Struktur Sintaksis Umum
-                  </span>
-                  <h4 className="text-lg font-black text-white">
-                    {analysisResult.overallGrammar || 'Jumlah Kalimat Mufidah'}
-                  </h4>
-                  <p className="text-sm text-slate-300 mt-1 italic font-semibold">
-                    &quot;{analysisResult.translation}&quot;
-                  </p>
-                </div>
-                <div className="font-serif text-3xl sm:text-4xl font-black text-[#FFD233] text-right dir-rtl">
+              <div className="flex flex-col items-center text-center gap-3 p-6 rounded-3xl bg-gradient-to-r from-[#0C122C] via-[#161F46] to-[#0A0F24] border-2 border-[#FFD233] text-white shadow-md">
+                <span className="text-[12pt] font-bold uppercase tracking-wider text-[#FFD233] block text-center">
+                  Struktur Sintaksis Umum
+                </span>
+                <h4 className="text-[16px] sm:text-[18px] font-bold text-white text-center">
+                  <BilingualInlineText text={analysisResult.overallGrammar || 'Jumlah Kalimat Mufidah'} />
+                </h4>
+                <p
+                  dir="rtl"
+                  lang="ar"
+                  className="font-arabic text-[22pt] sm:text-[26pt] leading-[1.75] font-bold text-[#FFD233] text-center w-full [unicode-bidi:plaintext]"
+                >
                   {analysisResult.sentence}
-                </div>
+                </p>
+                <p className="text-[12pt] text-slate-200 leading-[1.55] text-center max-w-2xl">
+                  &quot;{analysisResult.translation}&quot;
+                </p>
               </div>
 
               {/* Word by Word Cards */}
               <div>
-                <h4 className="text-sm font-black text-[#0C122C] mb-3 flex items-center gap-2">
+                <h4 className="text-[16px] font-bold text-[#0C122C] mb-4 flex items-center justify-center gap-2 text-center">
                   <span>Rincian Gramatikal Kata Demi Kata (Tarkib &amp; Shorof)</span>
-                  <span className="px-3 py-0.5 rounded-full text-[11px] bg-[#FFE5EE] text-[#BE123C] font-black border border-[#FECDD3]">
+                  <span className="px-3 py-0.5 rounded-full text-xs bg-[#FFE5EE] text-[#BE123C] font-bold border border-[#FECDD3]">
                     {analysisResult.words?.length || 0} Kata
                   </span>
                 </h4>
@@ -1619,17 +1692,23 @@ export const ChatTab: React.FC = () => {
                       className="p-5 rounded-3xl border-2 border-[#0C122C]/10 bg-white hover:border-[#FF2D78] hover:shadow-md transition-all flex flex-col justify-between"
                     >
                       <div>
-                        {/* Word Heading */}
-                        <div className="flex items-center justify-between border-b-2 border-slate-100 pb-3 mb-3">
-                          <span className="text-xs font-black text-slate-400">Kata #{idx + 1}</span>
-                          <span className="font-serif text-3xl font-black text-[#0C122C]">
+                        {/* Word Heading - Separated Latin Header & RTL Arabic Word */}
+                        <div className="border-b-2 border-slate-100 pb-3 mb-3 space-y-1">
+                          <div className="text-[12pt] font-bold text-slate-500 text-center">
+                            Kata #{idx + 1}
+                          </div>
+                          <div
+                            dir="rtl"
+                            lang="ar"
+                            className="arabic-text text-[18pt] leading-[1.7] font-bold text-[#0C122C]"
+                          >
                             {item.word}
-                          </span>
+                          </div>
                         </div>
 
                         {/* Badges for Type & Case */}
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          <span className="px-3 py-0.5 rounded-full text-xs font-black bg-[#E0F9FF] text-[#0369A1] border border-[#BAE6FD]">
+                        <div className="flex flex-wrap justify-center gap-1.5 mb-3">
+                          <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-[#E0F9FF] text-[#0369A1] border border-[#BAE6FD]">
                             {item.type}
                           </span>
                           {(() => {
@@ -1655,7 +1734,7 @@ export const ChatTab: React.FC = () => {
                             }
                             return (
                               <span
-                                className={`px-3 py-0.5 rounded-full text-xs font-black border ${badgeCls}`}
+                                className={`px-3 py-0.5 rounded-full text-xs font-bold border ${badgeCls}`}
                               >
                                 {item.irabCase}
                               </span>
@@ -1664,20 +1743,24 @@ export const ChatTab: React.FC = () => {
                         </div>
 
                         {/* Details */}
-                        <div className="space-y-2 text-xs">
+                        <div className="space-y-2.5 text-[12pt] leading-[1.6]">
                           <div>
-                            <span className="text-slate-400 block font-bold">Kedudukan (Tarkib):</span>
-                            <span className="font-black text-[#0C122C] text-sm">{item.position}</span>
+                            <span className="text-slate-500 block font-bold">Kedudukan (Tarkib):</span>
+                            <span className="font-bold text-[#0C122C]">
+                              <BilingualInlineText text={item.position} />
+                            </span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block font-bold">Tanda I&apos;rab:</span>
-                            <span className="font-bold text-slate-800">{item.marker}</span>
+                            <span className="text-slate-500 block font-bold">Tanda I&apos;rab:</span>
+                            <span className="text-slate-800">
+                              <BilingualInlineText text={item.marker} />
+                            </span>
                           </div>
                           {item.morphology && (
                             <div>
-                              <span className="text-slate-400 block font-bold">Tinjauan Shorof:</span>
-                              <span className="font-black text-[#854D0E] bg-[#FFF9D2] px-2.5 py-0.5 rounded-xl border border-[#FDE047] inline-block mt-0.5">
-                                {item.morphology}
+                              <span className="text-slate-500 block font-bold">Tinjauan Shorof:</span>
+                              <span className="text-[#854D0E] bg-[#FFF9D2] px-2.5 py-1 rounded-xl border border-[#FDE047] inline-block mt-0.5">
+                                <BilingualInlineText text={item.morphology} />
                               </span>
                             </div>
                           )}
@@ -1685,9 +1768,9 @@ export const ChatTab: React.FC = () => {
                       </div>
 
                       {/* Explanation */}
-                      <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600 leading-relaxed font-medium">
-                        <span className="font-black text-[#0C122C]">Kaidah: </span>
-                        {item.explanation}
+                      <div className="mt-4 pt-3 border-t border-slate-100 text-[12pt] text-slate-700 leading-[1.6]">
+                        <span className="font-bold text-[#0C122C]">Kaidah: </span>
+                        <BilingualInlineText text={item.explanation} />
                       </div>
                     </div>
                   ))}
@@ -1696,18 +1779,18 @@ export const ChatTab: React.FC = () => {
 
               {/* Kitab Turats Reference Card */}
               {analysisResult.kitabReference && (
-                <div className="p-4 sm:p-5 rounded-3xl bg-[#FFF9D2] border-2 border-[#FDE047] text-[#854D0E] flex items-start gap-3 shadow-2xs">
-                  <div className="w-9 h-9 rounded-2xl bg-[#FF6B00] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <BookOpen className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h5 className="text-xs font-black uppercase tracking-wider text-[#854D0E]">
+                <div className="p-4 sm:p-5 rounded-3xl bg-[#FFF9D2] border-2 border-[#FDE047] text-[#854D0E] text-center space-y-1.5 shadow-2xs">
+                  <div className="inline-flex items-center justify-center gap-2">
+                    <div className="w-8 h-8 rounded-2xl bg-[#FF6B00] text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <BookOpen className="w-4 h-4" />
+                    </div>
+                    <h5 className="text-[16px] font-bold text-[#854D0E] text-center">
                       Rujukan Kitab Turats Mu&apos;tamad
                     </h5>
-                    <p className="text-xs sm:text-sm font-bold text-[#713F12] mt-0.5">
-                      {analysisResult.kitabReference}
-                    </p>
                   </div>
+                  <p className="text-[12pt] text-[#713F12] leading-[1.6] text-center">
+                    <BilingualInlineText text={analysisResult.kitabReference} />
+                  </p>
                 </div>
               )}
             </div>

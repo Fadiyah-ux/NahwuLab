@@ -100,7 +100,7 @@ export const AuthModal: React.FC = () => {
           <div className="inline-flex items-center justify-center bg-white/95 backdrop-blur-md p-4 rounded-3xl border-2 border-slate-200 shadow-lg shadow-[#0C122C]/5 mb-3">
             <SmartKibLogo size="lg" showTagline={false} />
           </div>
-          <p className="mt-1 text-sm sm:text-base text-[#0C122C] font-black max-w-md mx-auto">
+          <p className="mt-1.5 text-[12pt] text-[#0C122C] font-bold max-w-lg mx-auto leading-[1.55]">
             Platform Pendalaman Kaidah Gramatika, Morfologi &amp; I&apos;rab Interaktif
           </p>
         </div>
@@ -111,78 +111,94 @@ export const AuthModal: React.FC = () => {
           {/* Left Column: Feature Highlights */}
           <div className="md:col-span-6 flex flex-col justify-between border-b md:border-b-0 md:border-r-2 border-slate-200 pb-6 md:pb-0 md:pr-8">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#FFD233] text-[#0C122C] border-2 border-[#FFD233] mb-4 shadow-2xs">
-                <span>Kurikulum Gramatika &amp; Kaidah Turats Pesantren</span>
+              <div className="text-center mb-4">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FFD233] text-[#0C122C] border-2 border-[#FFD233] mb-3 shadow-2xs">
+                  <span>Kurikulum Gramatika &amp; Kaidah Turats Pesantren</span>
+                </div>
+                <h2 className="text-[16px] sm:text-[18px] font-bold text-[#0C122C] mb-2 leading-[1.5] text-center">
+                  Kuasai Bahasa Arab dengan Menyenangkan &amp; Presisi
+                </h2>
+                <p className="text-[12pt] text-slate-600 leading-[1.55] mb-5 text-center">
+                  Silakan masuk untuk mengakses modul Tanya Musyrif SmartKib, pustaka 2 kitab rujukan pokok, dan melacak rekor streak belajar harian Anda.
+                </p>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#0C122C] mb-2 leading-tight">
-                Kuasai Bahasa Arab dengan Menyenangkan &amp; Presisi
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed mb-6">
-                Silakan masuk untuk mengakses modul Tanya Musyrif SmartKib, pustaka 2 kitab rujukan pokok, dan melacak rekor streak belajar harian Anda.
-              </p>
 
               <div className="space-y-3">
-                <div className="flex items-start gap-3 p-3 rounded-2xl bg-[#FFE5EE]/60 border-2 border-[#FF2D78]/25 shadow-2xs">
+                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#FFE5EE]/60 border-2 border-[#FF2D78]/25 shadow-2xs">
                   <div className="w-9 h-9 rounded-xl bg-[#FF2D78] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                     <MessageSquare className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-black text-[#0C122C]">Tanya Musyrif SmartKib &amp; Bedah Tarkib</h3>
-                    <p className="text-[11px] text-slate-600 font-medium">Konsultasi kaidah langsung berpedoman pada kitab turats mu&apos;tamad.</p>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
+                      Tanya Musyrif SmartKib &amp; Bedah Tarkib
+                    </h3>
+                    <p className="text-[12pt] text-slate-600 leading-[1.5] text-center mt-0.5">
+                      Konsultasi kaidah langsung berpedoman pada kitab turats mu&apos;tamad.
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-3 rounded-2xl bg-[#E0F9FF]/60 border-2 border-[#00D2FF]/30 shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-[#00D2FF] text-[#0C122C] flex items-center justify-center shrink-0 mt-0.5 shadow-xs font-black">
+                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#E0F9FF]/60 border-2 border-[#00D2FF]/30 shadow-2xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#00D2FF] text-[#0C122C] flex items-center justify-center shrink-0 mt-0.5 shadow-xs font-bold">
                     <BookOpen className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-black text-[#0C122C]">Pustaka 2 Kitab Rujukan Pokok</h3>
-                    <p className="text-[11px] text-slate-600 font-medium">Muthammimah al-Jurumiyah (Ilmu Nahwu) &amp; Amtsilah Tasrifiyah (Ilmu Shorof).</p>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
+                      Pustaka 2 Kitab Rujukan Pokok
+                    </h3>
+                    <p className="text-[12pt] text-slate-600 leading-[1.5] text-center mt-0.5">
+                      Muthammimah al-Jurumiyah (Ilmu Nahwu) &amp; Amtsilah Tasrifiyah (Ilmu Shorof).
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-3 rounded-2xl bg-[#FFF9D2]/60 border-2 border-[#FFD233] shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-[#FFD233] text-[#0C122C] flex items-center justify-center shrink-0 mt-0.5 shadow-xs font-black">
+                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#FFF9D2]/60 border-2 border-[#FFD233] shadow-2xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#FFD233] text-[#0C122C] flex items-center justify-center shrink-0 mt-0.5 shadow-xs font-bold">
                     <Award className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-black text-[#0C122C]">Latihan &amp; Kuis Adaptif</h3>
-                    <p className="text-[11px] text-slate-600 font-medium">Tantangan berjenjang: Pemula, Menengah, hingga Mahir dengan rujukan kitab.</p>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
+                      Latihan &amp; Kuis Adaptif
+                    </h3>
+                    <p className="text-[12pt] text-slate-600 leading-[1.5] text-center mt-0.5">
+                      Tantangan berjenjang: Pemula, Menengah, hingga Mahir dengan rujukan kitab.
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-3 rounded-2xl bg-[#FFF5EB]/60 border-2 border-[#FF6B00]/30 shadow-2xs">
-                  <div className="w-9 h-9 rounded-xl bg-[#FF6B00] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs font-black">
+                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#FFF5EB]/60 border-2 border-[#FF6B00]/30 shadow-2xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#FF6B00] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs font-bold">
                     <Flame className="w-4 h-4 fill-white" />
                   </div>
-                  <div>
-                    <h3 className="text-xs sm:text-sm font-black text-[#0C122C]">Streak Belajar &amp; XP Riil</h3>
-                    <p className="text-[11px] text-slate-600 font-medium">Pelacak kedisiplinan belajar santri mulai dari 0 XP secara adil &amp; konsisten.</p>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-[16px] font-bold text-[#0C122C] text-center">
+                      Streak Belajar &amp; XP Riil
+                    </h3>
+                    <p className="text-[12pt] text-slate-600 leading-[1.5] text-center mt-0.5">
+                      Pelacak kedisiplinan belajar santri mulai dari 0 XP secara adil &amp; konsisten.
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Quick Admin Access Card */}
-            <div className="mt-6 pt-4 border-t-2 border-slate-100 bg-[#0C122C] text-white p-4 rounded-2xl border-2 border-[#FFD233] shadow-md">
-              <div className="flex items-center justify-between mb-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-black text-white">
-                  <ShieldCheck className="w-4 h-4 text-[#FFD233]" />
-                  <span>Akun Administrator Terdaftar</span>
-                </div>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#FFD233] text-[#0C122C] font-black shadow-2xs">
+            <div className="mt-6 pt-4 border-t-2 border-slate-100 bg-[#0C122C] text-white p-4 rounded-2xl border-2 border-[#FFD233] shadow-md text-center">
+              <div className="flex items-center justify-center gap-2 mb-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#FFD233]" />
+                <span className="text-[16px] font-bold text-white">Akun Administrator Terdaftar</span>
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FFD233] text-[#0C122C] font-bold shadow-2xs">
                   Admin
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mb-3 font-medium">
+              <p className="text-[12pt] text-slate-300 mb-3 text-center">
                 Email: <code className="text-[#FFD233] font-bold bg-white/10 px-1.5 py-0.5 rounded border border-white/20">izzahfadiyah649@gmail.com</code>
               </p>
               <button
                 type="button"
                 onClick={handleAdminQuickLogin}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-black bg-[#FF2D78] hover:bg-[#E02468] text-white shadow-md active:translate-y-0.5 transition-all cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-[12pt] font-bold bg-[#FF2D78] hover:bg-[#E02468] text-white shadow-md active:translate-y-0.5 transition-all cursor-pointer"
               >
                 <span>Masuk Cepat Sebagai Admin (1-Klik)</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -192,11 +208,11 @@ export const AuthModal: React.FC = () => {
 
           {/* Right Column: Sign-in Form */}
           <div className="md:col-span-6 flex flex-col justify-center">
-            <div className="mb-5">
-              <h2 className="text-xl font-black text-[#0C122C]">
+            <div className="mb-5 text-center">
+              <h2 className="text-[16px] sm:text-[18px] font-bold text-[#0C122C] text-center">
                 {isRegister ? 'Pendaftaran Santri Baru' : 'Masuk ke SmartKib'}
               </h2>
-              <p className="text-xs text-slate-500 mt-1 font-semibold">
+              <p className="text-[12pt] text-slate-600 mt-1 text-center leading-[1.55]">
                 {isRegister
                   ? 'Lengkapi data untuk memulai perjalanan ilmu nahwu & sharaf Anda'
                   : 'Gunakan Google Sign-in atau akun email & kata sandi'}

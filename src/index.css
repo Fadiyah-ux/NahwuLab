@@ -14,18 +14,58 @@
   --color-bubble-cream: #FFFDF5;
   --color-bubble-purple: #7C3AED;
   --color-bubble-light-purple: #F3E8FF;
+  --font-sans: 'Times New Roman', 'Tinos', Times, serif;
+  --font-serif: 'Sakkal Majalla', 'Scheherazade New', 'Amiri', serif;
 }
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Times New Roman', 'Tinos', Times, serif;
+    font-size: 12pt;
+    line-height: 1.55;
     color: #0C122C;
     background-color: #FFFDF5;
   }
 }
 
-.font-serif {
-  font-family: 'Amiri', 'Scheherazade New', serif;
+.font-serif,
+.font-arabic {
+  font-family: 'Sakkal Majalla', 'Scheherazade New', 'Amiri', serif;
+}
+
+.arabic-text {
+  font-family: 'Sakkal Majalla', 'Scheherazade New', 'Amiri', serif;
+  font-size: 15.5pt;
+  line-height: 1.8;
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+.arabic-inline {
+  font-family: 'Sakkal Majalla', 'Scheherazade New', 'Amiri', serif;
+  font-size: 15.5pt;
+  line-height: 1.6;
+  direction: rtl;
+  unicode-bidi: isolate;
+  display: inline;
+}
+
+/* Full CSS isolation for Pustaka Kitab Sidebar — keeps exact original font family & sizes untouched */
+.sidebar-preserve {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  line-height: 1.5;
+}
+
+.sidebar-preserve .font-sans {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+}
+
+.sidebar-preserve .font-serif {
+  font-family: 'Amiri', 'Scheherazade New', serif !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+  direction: rtl;
 }
 
 /* Custom scrollbars with Bubble Bash Hot Pink & Navy accent */
@@ -41,9 +81,9 @@
   border-radius: 9999px;
   border: 1px solid #FFFDF5;
 }
+
 /* Soft natural shadow for Bubble Kolom without borders */
 .bubble-column-card {
   box-shadow: 0 10px 32px -4px rgba(12, 18, 44, 0.06), 0 4px 12px -2px rgba(12, 18, 44, 0.03) !important;
   border: 0 !important;
 }
-

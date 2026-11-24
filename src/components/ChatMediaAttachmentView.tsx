@@ -3,6 +3,7 @@ import { ChatAttachmentMeta } from '../types';
 import { getLocalMediaBlob } from '../utils/mediaStorage';
 import { formatReadableBytes } from '../utils/mediaUpload';
 import { formatAudioDuration } from '../hooks/useVoiceRecorder';
+import { BilingualInlineText, BilingualParagraphs } from './BilingualText';
 import { Image as ImageIcon, Mic, Play, Pause, ZoomIn, FileAudio, AlertCircle } from 'lucide-react';
 
 interface ChatMediaAttachmentViewProps {
@@ -157,8 +158,6 @@ export const ChatMediaAttachmentView: React.FC<ChatMediaAttachmentViewProps> = (
     return null;
   }
 
-  const hasArabicInTranscript = /[\u0600-\u06FF]/.test(effectiveTranscription);
-
   return (
     <div className="space-y-2.5 mb-3">
       {attachments?.map((att) => {
@@ -215,14 +214,14 @@ export const ChatMediaAttachmentView: React.FC<ChatMediaAttachmentViewProps> = (
 
               {att.visualSummary && (
                 <div
-                  className={`px-3 py-2 text-[11px] font-semibold border-t ${
+                  className={`px-3 py-2 text-[12pt] leading-[1.55] border-t ${
                     isUserBubble
                       ? 'border-white/10 text-slate-200 bg-[#0C122C]/60'
-                      : 'border-[#0C122C]/10 text-slate-600 bg-white'
+                      : 'border-[#0C122C]/10 text-slate-700 bg-white'
                   }`}
                 >
-                  <span className="font-black text-[#FFD233]">Terbaca pada gambar: </span>
-                  {att.visualSummary}
+                  <span className="font-bold text-[#FFD233]">Terbaca pada gambar: </span>
+                  <BilingualInlineText text={att.visualSummary} />
                 </div>
               )}
             </div>
@@ -267,24 +266,26 @@ export const ChatMediaAttachmentView: React.FC<ChatMediaAttachmentViewProps> = (
 
       {effectiveTranscription && (
         <div
-          className={`px-3 py-2 rounded-2xl border text-xs ${
+          className={`px-3.5 py-2.5 rounded-2xl border text-[12pt] leading-[1.55] ${
             isUserBubble
               ? 'bg-[#161F46]/90 border-[#FFD233]/40 text-white'
               : 'bg-[#E0F9FF] border-[#BAE6FD] text-[#0369A1]'
           }`}
         >
-          <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider opacity-90 mb-0.5">
-            <Mic className="w-3 h-3 text-[#FFD233]" />
+          <div className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider opacity-90 mb-1 text-center">
+            <Mic className="w-3.5 h-3.5 text-[#FFD233]" />
             <span>Transkripsi Suara Dikenali</span>
           </div>
-          <p
-            dir="auto"
-            className={`${
-              hasArabicInTranscript ? 'font-serif text-base leading-relaxed font-bold' : 'font-semibold'
+          <BilingualParagraphs
+            text={effectiveTranscription}
+            latinClassName={`text-[12pt] leading-[1.55] ${
+              isUserBubble ? 'text-white' : 'text-[#0C122C]'
             }`}
-          >
-            {effectiveTranscription}
-          </p>
+            arabicClassName={`arabic-text ${
+              isUserBubble ? 'text-[#FFD233]' : 'text-[#0C122C]'
+            }`}
+            spaceClassName="space-y-1"
+          />
         </div>
       )}
     </div>
