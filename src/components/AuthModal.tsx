@@ -6,7 +6,6 @@ import {
   BookOpen,
   Award,
   Flame,
-  ShieldCheck,
   Lock,
   Mail,
   ArrowRight,
@@ -14,7 +13,7 @@ import {
 } from 'lucide-react';
 
 export const AuthModal: React.FC = () => {
-  const { loginWithGoogle, loginWithEmail, registerWithEmail, loginAsDemoAdmin } = useAuth();
+  const { loginWithGoogle, loginWithEmail, registerWithEmail } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,7 +43,7 @@ export const AuthModal: React.FC = () => {
       if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         msg = 'Kata sandi atau email tidak cocok.';
       } else if (err.code === 'auth/user-not-found') {
-        msg = 'Akun belum terdaftar. Silakan daftar atau gunakan tombol masuk admin.';
+        msg = 'Akun belum terdaftar. Silakan daftar sebagai santri baru atau periksa kembali email Anda.';
       } else if (err.code === 'auth/weak-password') {
         msg = 'Kata sandi minimal 6 karakter.';
       } else if (err.code === 'auth/email-already-in-use') {
@@ -66,20 +65,6 @@ export const AuthModal: React.FC = () => {
     } catch (err: any) {
       console.error('Google sign in error:', err);
       setErrorMsg('Gagal masuk dengan Google. Pastikan popup tidak diblokir oleh peramban.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAdminQuickLogin = async () => {
-    setEmail('izzahfadiyah649@gmail.com');
-    setPassword('Faza4321');
-    setErrorMsg(null);
-    setLoading(true);
-    try {
-      await loginAsDemoAdmin();
-    } catch (err: any) {
-      setErrorMsg('Gagal masuk akun admin: ' + (err.message || 'Coba kembali'));
     } finally {
       setLoading(false);
     }
@@ -109,7 +94,7 @@ export const AuthModal: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch bg-white border-2 border-slate-200 rounded-[2.5rem] p-6 sm:p-8 shadow-xl shadow-[#0C122C]/5">
           
           {/* Left Column: Feature Highlights */}
-          <div className="md:col-span-6 flex flex-col justify-between border-b md:border-b-0 md:border-r-2 border-slate-200 pb-6 md:pb-0 md:pr-8">
+          <div className="md:col-span-6 flex flex-col justify-center border-b md:border-b-0 md:border-r-2 border-slate-200 pb-6 md:pb-0 md:pr-8">
             <div>
               <div className="text-center mb-4">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FFD233] text-[#0C122C] border-2 border-[#FFD233] mb-3 shadow-2xs">
@@ -161,7 +146,7 @@ export const AuthModal: React.FC = () => {
                       Latihan &amp; Kuis Adaptif
                     </h3>
                     <p className="text-[12pt] text-slate-600 leading-[1.5] text-center mt-0.5">
-                      Tantangan berjenjang: Pemula, Menengah, hingga Mahir dengan rujukan kitab.
+                      Latihan terstruktur berdasarkan 115 BAB kitab Amtsilah Tashrifiyah dan Muthammimah al-Jurumiyah, dilengkapi evaluasi pemahaman materi secara bertahap.
                     </p>
                   </div>
                 </div>
@@ -180,29 +165,6 @@ export const AuthModal: React.FC = () => {
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Quick Admin Access Card */}
-            <div className="mt-6 pt-4 border-t-2 border-slate-100 bg-[#0C122C] text-white p-4 rounded-2xl border-2 border-[#FFD233] shadow-md text-center">
-              <div className="flex items-center justify-center gap-2 mb-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#FFD233]" />
-                <span className="text-[16px] font-bold text-white">Akun Administrator Terdaftar</span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FFD233] text-[#0C122C] font-bold shadow-2xs">
-                  Admin
-                </span>
-              </div>
-              <p className="text-[12pt] text-slate-300 mb-3 text-center">
-                Email: <code className="text-[#FFD233] font-bold bg-white/10 px-1.5 py-0.5 rounded border border-white/20">izzahfadiyah649@gmail.com</code>
-              </p>
-              <button
-                type="button"
-                onClick={handleAdminQuickLogin}
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-[12pt] font-bold bg-[#FF2D78] hover:bg-[#E02468] text-white shadow-md active:translate-y-0.5 transition-all cursor-pointer"
-              >
-                <span>Masuk Cepat Sebagai Admin (1-Klik)</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
 

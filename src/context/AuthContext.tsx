@@ -35,7 +35,6 @@ interface AuthContextType {
   loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string, name: string) => Promise<void>;
-  loginAsDemoAdmin: () => Promise<void>;
   logout: () => Promise<void>;
   refreshUserProfile: () => Promise<void>;
   incrementExercisesCompleted: (xpGain?: number) => Promise<void>;
@@ -60,23 +59,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
   const [quizResults, setQuizResults] = useState<Record<string, BabQuizResult>>({});
   const [quizResultsLoading, setQuizResultsLoading] = useState<boolean>(false);
-
-  const loadDemoQuizResults = (uid: string): Record<string, BabQuizResult> => {
-    try {
-      const raw = localStorage.getItem(`smartkib_demo_quiz_results_v2_${uid}`);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw) as Record<string, BabQuizResult>;
-      const valid: Record<string, BabQuizResult> = {};
-      Object.entries(parsed).forEach(([key, item]) => {
-        if (item && item.locked === true && item.quizVersion === 2 && Array.isArray(item.answers)) {
-          valid[key] = item;
-        }
-      });
-      return valid;
-    } catch {
-      return {};
-    }
-  };
 
   const loadUserQuizResults = async (uid: string) => {
     setQuizResultsLoading(true);
@@ -212,29 +194,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     testFirestoreConnection();
 
-    // Check for saved local admin session
-    const localSession = localStorage.getItem('smartkib_admin_session') || localStorage.getItem('nahwulab_admin_session');
-    if (localSession) {
-      try {
-        const parsed: UserProfile = JSON.parse(localSession);
-        if (parsed.email === ADMIN_EMAIL) {
-          const evaluated = evaluateStreakStatus(parsed);
-          const activeAdmin = {
-            ...parsed,
-            streakStatus: evaluated.streakStatus,
-            missedDays: evaluated.missedDays,
-            streakRecovery: evaluated.streakRecovery ?? parsed.streakRecovery ?? null,
-          };
-          setUserProfile(activeAdmin);
-          setQuizResults(loadDemoQuizResults(activeAdmin.uid));
-          setLoading(false);
-          return;
-        }
-      } catch {
-        localStorage.removeItem('smartkib_admin_session');
-        localStorage.removeItem('nahwulab_admin_session');
-      }
-    }
+    // Clear any legacy client-side admin bypass sessions
+    localStorage.removeItem('smartkib_admin_session');
+    localStorage.removeItem('nahwulab_admin_session');
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
@@ -244,11 +206,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           loadUserQuizResults(user.uid),
         ]);
       } else {
-        const storedAdmin = localStorage.getItem('smartkib_admin_session') || localStorage.getItem('nahwulab_admin_session');
-        if (!storedAdmin) {
-          setUserProfile(null);
-          setQuizResults({});
-        }
+        setUserProfile(null);
+        setQuizResults({});
       }
       setLoading(false);
     });
@@ -277,44 +236,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginWithEmail = async (email: string, pass: string) => {
     setLoading(true);
     const cleanEmail = email.trim().toLowerCase();
-
-    // Special check for admin credentials
-    if (cleanEmail === ADMIN_EMAIL.toLowerCase() && pass === 'Faza4321') {
-      try {
-        const cred = await signInWithEmailAndPassword(auth, cleanEmail, pass);
-        if (cred.user) {
-          await Promise.all([
-            syncUserStreakAndProfile(cred.user.uid, cleanEmail, 'Ustadzah Izzah Fadiyah (Admin)'),
-            loadUserQuizResults(cred.user.uid),
-          ]);
-          setLoading(false);
-          return;
-        }
-      } catch (fbErr: any) {
-        console.warn('Firebase Email Auth fallback for admin:', fbErr?.code);
-        const adminProfile: UserProfile = {
-          uid: 'admin_izzah_fadiyah_01',
-          email: ADMIN_EMAIL,
-          displayName: 'Ustadzah Izzah Fadiyah (Admin)',
-          role: 'admin',
-          currentStreak: 5,
-          longestStreak: 12,
-          lastLoginDate: getJakartaDateString(),
-          lastActiveDate: getJakartaDateString(),
-          streakStatus: 'active',
-          missedDays: 0,
-          totalExercisesCompleted: 8,
-          xp: 450,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        localStorage.setItem('smartkib_admin_session', JSON.stringify(adminProfile));
-        setUserProfile(adminProfile);
-        setQuizResults(loadDemoQuizResults(adminProfile.uid));
-        setLoading(false);
-        return;
-      }
-    }
 
     try {
       const cred = await signInWithEmailAndPassword(auth, cleanEmail, pass);
@@ -346,10 +267,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setLoading(false);
     }
-  };
-
-  const loginAsDemoAdmin = async () => {
-    await loginWithEmail(ADMIN_EMAIL, 'Faza4321');
   };
 
   const logout = async () => {
@@ -433,8 +350,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e) {
         console.warn('Log activity error:', e);
       }
-    } else {
-      localStorage.setItem('smartkib_admin_session', JSON.stringify(updated));
     }
   };
 
@@ -541,14 +456,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (profileErr) {
         console.warn('Could not update user XP/streak after quiz result save:', profileErr);
       }
-    } else {
-      const nextMap = { ...quizResults, [meta.chapterId]: result };
-      try {
-        localStorage.setItem(`smartkib_demo_quiz_results_v2_${userProfile.uid}`, JSON.stringify(nextMap));
-        localStorage.setItem('smartkib_admin_session', JSON.stringify(updatedProfile));
-      } catch (storageErr) {
-        console.warn('LocalStorage persistence warning:', storageErr);
-      }
     }
 
     try {
@@ -603,8 +510,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (err) {
         handleFirestoreError(err, OperationType.UPDATE, `users/${userProfile.uid}`);
       }
-    } else {
-      localStorage.setItem('smartkib_admin_session', JSON.stringify(updated));
     }
   };
 
@@ -646,8 +551,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e) {
         console.warn('startStreakRecovery error:', e);
       }
-    } else {
-      localStorage.setItem('smartkib_admin_session', JSON.stringify(updated));
     }
   };
 
@@ -678,8 +581,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e) {
         console.warn('saveRecoveryProgress error:', e);
       }
-    } else {
-      localStorage.setItem('smartkib_admin_session', JSON.stringify(updated));
     }
   };
 
@@ -735,8 +636,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e) {
         console.warn('completeStreakRecovery error:', e);
       }
-    } else {
-      localStorage.setItem('smartkib_admin_session', JSON.stringify(updated));
     }
   };
 
@@ -758,7 +657,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithGoogle,
         loginWithEmail,
         registerWithEmail,
-        loginAsDemoAdmin,
         logout,
         refreshUserProfile,
         incrementExercisesCompleted,
