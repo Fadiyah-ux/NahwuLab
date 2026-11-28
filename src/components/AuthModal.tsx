@@ -146,7 +146,7 @@ export const AuthModal: React.FC = () => {
                       Latihan &amp; Kuis Adaptif
                     </h3>
                     <p className="text-[12pt] text-slate-600 leading-[1.5] text-center mt-0.5">
-                      Latihan terstruktur berdasarkan 115 BAB kitab Amtsilah Tashrifiyah dan Muthammimah al-Jurumiyah, dilengkapi evaluasi pemahaman materi secara bertahap.
+                      Latihan terstruktur yang merujuk pada masing-masing BAB dalam kitab rujukan pokok, sehingga progres dan tujuan pembelajaran tetap terukur.
                     </p>
                   </div>
                 </div>

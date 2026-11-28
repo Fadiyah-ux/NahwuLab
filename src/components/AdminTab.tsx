@@ -106,7 +106,7 @@ export const AdminTab: React.FC = () => {
         <ShieldCheck className="w-16 h-16 mx-auto text-slate-300 mb-4" />
         <h2 className="text-xl font-bold text-[#0C122C]">Akses Khusus Administrator</h2>
         <p className="text-sm text-slate-500 mt-2">
-          Halaman ini hanya dapat diakses oleh akun admin terdaftar (izzahfadiyah649@gmail.com).
+          Halaman ini hanya dapat diakses oleh akun administrator terdaftar.
         </p>
       </div>
     );
