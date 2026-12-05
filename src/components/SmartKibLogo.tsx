@@ -3,6 +3,7 @@ import React from 'react';
 interface SmartKibLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showTagline?: boolean;
+  showBrandText?: boolean;
   clickable?: boolean;
   variant?: 'badge' | 'pure';
   inverted?: boolean;
@@ -13,34 +14,37 @@ interface SmartKibLogoProps {
 export const SmartKibLogo: React.FC<SmartKibLogoProps> = ({
   size = 'md',
   showTagline = true,
+  showBrandText = true,
   clickable = false,
   variant = 'badge',
   inverted = false,
   accentColor = 'pink',
   onClick,
 }) => {
+  const logoSrc = '/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg';
+
   const sizeMap = {
     sm: {
-      img: 'w-8 h-8',
-      box: 'w-9 h-9 p-1 rounded-xl',
+      img: 'w-9 h-9 rounded-xl',
+      box: 'w-9 h-9 rounded-xl',
       title: 'text-lg',
       tagline: 'text-[10px]',
     },
     md: {
-      img: 'w-10 h-10',
-      box: 'w-11 h-11 sm:w-12 sm:h-12 p-1.5 rounded-2xl',
+      img: 'w-12 h-12 sm:w-14 sm:h-14 rounded-2xl',
+      box: 'w-12 h-12 sm:w-14 sm:h-14 rounded-2xl',
       title: 'text-xl sm:text-2xl',
       tagline: 'text-xs',
     },
     lg: {
-      img: 'w-14 h-14 sm:w-16 sm:h-16',
-      box: 'w-16 h-16 sm:w-20 sm:h-20 p-2 rounded-3xl',
+      img: 'w-20 h-20 sm:w-24 sm:h-24 rounded-3xl',
+      box: 'w-20 h-20 sm:w-24 sm:h-24 rounded-3xl',
       title: 'text-2xl sm:text-3xl',
       tagline: 'text-xs sm:text-sm',
     },
     xl: {
-      img: 'w-24 h-24 sm:w-28 sm:h-28',
-      box: 'w-28 h-28 sm:w-32 sm:h-32 p-3 rounded-[2.5rem]',
+      img: 'w-32 h-32 sm:w-36 sm:h-36 rounded-[2.5rem]',
+      box: 'w-32 h-32 sm:w-36 sm:h-36 rounded-[2.5rem]',
       title: 'text-3xl sm:text-4xl',
       tagline: 'text-sm sm:text-base',
     },
@@ -68,55 +72,57 @@ export const SmartKibLogo: React.FC<SmartKibLogoProps> = ({
         clickable ? 'cursor-pointer group' : ''
       }`}
     >
-      {/* Logo Graphic from user's uploaded image with Bubble Bash rounded badge */}
+      {/* New SmartKib Logo */}
       {variant === 'badge' ? (
         <div
           className={`${current.box} ${
             inverted
-              ? 'bg-white/15 border-2 border-white/30 shadow-md shadow-black/20'
-              : 'bg-gradient-to-br from-[#0C122C] to-[#1E1B4B] border-2 border-[#FFD233] shadow-md shadow-[#0C122C]/20'
-          } flex items-center justify-center relative transition-transform ${
+              ? 'bg-[#0B1531] shadow-md shadow-black/25'
+              : 'bg-[#0B1531] shadow-md shadow-[#0C122C]/20'
+          } flex items-center justify-center relative overflow-hidden shrink-0 transition-transform ${
             clickable ? 'group-hover:scale-105' : ''
           }`}
         >
           <img
-            src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
-            alt="SmartKib Dome Logo"
-            className="w-full h-full object-contain filter drop-shadow-md"
+            src={logoSrc}
+            alt="SmartKib Logo"
+            className="w-full h-full object-cover"
           />
         </div>
       ) : (
         <img
-          src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
-          alt="SmartKib Dome Logo"
-          className={`${current.img} object-contain filter drop-shadow-md transition-transform ${
+          src={logoSrc}
+          alt="SmartKib Logo"
+          className={`${current.img} object-cover shadow-md transition-transform ${
             clickable ? 'group-hover:scale-105' : ''
           }`}
         />
       )}
 
       {/* Brand Text */}
-      <div>
-        <div
-          className={`font-black tracking-tight ${current.title} flex items-center leading-none ${
-            inverted ? 'text-white' : 'text-[#0C122C]'
-          }`}
-        >
-          <span>Smart</span>
-          <span className={getAccentClass()}>
-            Kib
-          </span>
-        </div>
-        {showTagline && (
-          <p
-            className={`${current.tagline} font-semibold mt-1 ${
-              inverted ? 'text-white/80' : 'text-slate-500'
+      {showBrandText && (
+        <div>
+          <div
+            className={`font-black tracking-tight ${current.title} flex items-center leading-none ${
+              inverted ? 'text-white' : 'text-[#0C122C]'
             }`}
           >
-            Kajian Nahwu, Sharaf &amp; I&apos;rab Interaktif
-          </p>
-        )}
-      </div>
+            <span>Smart</span>
+            <span className={getAccentClass()}>
+              Kib
+            </span>
+          </div>
+          {showTagline && (
+            <p
+              className={`${current.tagline} font-semibold mt-1 ${
+                inverted ? 'text-white/80' : 'text-slate-500'
+              }`}
+            >
+              Kajian Nahwu, Sharaf &amp; I&apos;rab Interaktif
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

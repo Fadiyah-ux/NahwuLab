@@ -41,19 +41,13 @@ const MainLayout: React.FC = () => {
       <div className="min-h-screen bg-gradient-to-br from-[#0C122C] via-[#161F46] to-[#0A0F24] flex flex-col items-center justify-center text-white p-6 relative overflow-hidden">
         <div className="absolute w-72 h-72 rounded-full bg-[#FFD233]/15 blur-3xl -top-12 -left-12 pointer-events-none" />
         <div className="absolute w-72 h-72 rounded-full bg-[#FF2D78]/20 blur-3xl -bottom-12 -right-12 pointer-events-none" />
-        <div className="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center animate-pulse relative z-10">
+        <div className="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center animate-pulse relative z-10 rounded-[2.25rem] overflow-hidden shadow-2xl bg-[#0B1531]">
           <img
-            src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
+            src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
             alt="SmartKib Logo"
-            className="w-full h-full object-contain filter drop-shadow-2xl"
+            className="w-full h-full object-cover"
           />
         </div>
-        <h1 className="mt-6 text-3xl sm:text-4xl font-black text-white tracking-wider relative z-10">
-          Smart<span className="text-[#FF2D78]">Kib</span>
-        </h1>
-        <p className="text-xs font-bold text-[#FFD233] mt-2 tracking-widest uppercase relative z-10">
-          Pendalaman Ilmu Nahwu &amp; Sharaf
-        </p>
       </div>
     );
   }
@@ -101,11 +95,11 @@ const MainLayout: React.FC = () => {
       <footer className="border-t-2 border-[#0C122C]/10 bg-white/95 backdrop-blur-md py-6 text-center text-xs text-slate-500 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0C122C] to-[#1E1B4B] border-2 border-[#FFD233] flex items-center justify-center p-1 shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-[#0B1531] flex items-center justify-center overflow-hidden shadow-xs shrink-0">
               <img
-                src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
+                src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
                 alt="SmartKib"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover"
               />
             </div>
             <div className="text-left">

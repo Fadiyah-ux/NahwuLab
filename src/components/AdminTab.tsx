@@ -121,11 +121,11 @@ export const AdminTab: React.FC = () => {
 
         <div className="relative z-10 flex flex-col items-center text-center gap-5">
           <div className="flex flex-col items-center gap-3 max-w-2xl mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-[#161F46] p-2 flex items-center justify-center border-2 border-[#FFD233]/40 shrink-0 shadow-md">
+            <div className="w-16 h-16 rounded-2xl bg-[#0B1531] overflow-hidden flex items-center justify-center shrink-0 shadow-md">
               <img
-                src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
+                src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
                 alt="SmartKib Logo"
-                className="w-full h-full object-contain filter drop-shadow-md"
+                className="w-full h-full object-cover"
               />
             </div>
             <div className="text-center">

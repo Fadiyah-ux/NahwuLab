@@ -227,11 +227,11 @@ export const StreakTab: React.FC = () => {
 
           {/* Quick Metrics Badge with Golden Dome Logo */}
           <div className="flex items-center justify-center gap-4 bg-black/20 backdrop-blur-md p-4 sm:p-5 rounded-3xl border-2 border-white/30 shadow-lg shrink-0">
-            <div className="w-14 h-14 rounded-2xl bg-white/20 p-1.5 flex items-center justify-center border border-white/30 shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-[#0B1531] overflow-hidden flex items-center justify-center shrink-0 shadow-md">
               <img
-                src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
-                alt="SmartKib Dome"
-                className="w-full h-full object-contain filter drop-shadow-md"
+                src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
+                alt="SmartKib Logo"
+                className="w-full h-full object-cover"
               />
             </div>
             <div className="text-center px-3 border-r border-white/20">

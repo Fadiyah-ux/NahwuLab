@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { SmartKibLogo } from './SmartKibLogo';
 import {
   MessageSquare,
   BookOpen,
@@ -82,8 +81,12 @@ export const AuthModal: React.FC = () => {
       <div className="max-w-4xl mx-auto w-full z-10">
         {/* Header Branding */}
         <div className="text-center mb-6 sm:mb-8">
-          <div className="inline-flex items-center justify-center bg-white/95 backdrop-blur-md p-4 rounded-3xl border-2 border-slate-200 shadow-lg shadow-[#0C122C]/5 mb-3">
-            <SmartKibLogo size="lg" showTagline={false} />
+          <div className="inline-flex items-center justify-center bg-[#0B1531] rounded-3xl shadow-xl shadow-[#0C122C]/15 mb-3 overflow-hidden">
+            <img
+              src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
+              alt="SmartKib Logo"
+              className="w-36 h-36 sm:w-44 sm:h-44 object-cover"
+            />
           </div>
           <p className="mt-1.5 text-[12pt] text-[#0C122C] font-bold max-w-lg mx-auto leading-[1.55]">
             Platform Pendalaman Kaidah Gramatika, Morfologi &amp; I&apos;rab Interaktif

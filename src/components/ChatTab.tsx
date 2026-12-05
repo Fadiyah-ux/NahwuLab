@@ -828,11 +828,11 @@ export const ChatTab: React.FC = () => {
             <div className="px-6 py-4 bg-[#FFFDF5] border-b-2 border-[#0C122C]/10 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1 justify-center sm:justify-start">
                 <div className="relative shrink-0">
-                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0C122C] to-[#1E1B4B] border-2 border-[#FFD233] p-1.5 flex items-center justify-center shadow-xs">
+                  <div className="w-11 h-11 rounded-2xl bg-[#0B1531] overflow-hidden flex items-center justify-center shadow-xs">
                     <img
-                      src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
+                      src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
                       alt="Musyrif SmartKib"
-                      className="w-full h-full object-contain filter drop-shadow-xs"
+                      className="w-full h-full object-cover"
                     />
                   </div>
                   <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#FF2D78] border-2 border-white"></span>
@@ -902,11 +902,11 @@ export const ChatTab: React.FC = () => {
                     className={`flex gap-3 sm:gap-4 ${isAi ? 'justify-start' : 'justify-end'}`}
                   >
                     {isAi && (
-                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0C122C] to-[#1E1B4B] p-1.5 border-2 border-[#FFD233] shadow-xs shrink-0 self-start flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-2xl bg-[#0B1531] overflow-hidden shadow-xs shrink-0 self-start flex items-center justify-center">
                         <img
-                          src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
+                          src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
                           alt="Musyrif Avatar"
-                          className="w-full h-full object-contain filter drop-shadow-sm"
+                          className="w-full h-full object-cover"
                         />
                       </div>
                     )}
@@ -1088,11 +1088,11 @@ export const ChatTab: React.FC = () => {
               {/* Bubbly loading indicator */}
               {isLoading && (
                 <div className="flex gap-3 justify-start items-center">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0C122C] to-[#1E1B4B] p-1.5 border-2 border-[#FFD233] shadow-xs shrink-0 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-2xl bg-[#0B1531] overflow-hidden shadow-xs shrink-0 flex items-center justify-center">
                     <img
-                      src="/assets/aistudio/logo-removebg-preview_62f4cdfa.png"
+                      src="/assets/aistudio/WhatsApp_Image_2026-12-04_at_07.24.01_c027d32d.jpeg"
                       alt="Musyrif Loading"
-                      className="w-full h-full object-contain animate-pulse"
+                      className="w-full h-full object-cover animate-pulse"
                     />
                   </div>
                   <div className="bg-white border-2 border-[#0C122C]/10 rounded-2xl px-5 py-3.5 shadow-xs flex items-center gap-3">

@@ -40,6 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab }) => {
           {/* Logo Brand SmartKib with Bubble Bash styling */}
           <SmartKibLogo
             size="md"
+            showBrandText={false}
             clickable
             inverted={true}
             accentColor={isStreak ? 'orange' : 'pink'}
